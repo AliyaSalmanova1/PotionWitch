@@ -1,0 +1,1009 @@
+{
+  "files": [
+    {
+      "file_name": "CMakeLists.txt",
+      "path": "CPP/CMakeLists.txt",
+      "sha256": "f8caf69f39c75743e49ae5a3aa2c3f25884d1da105447e131d375b5432dca45f"
+    },
+    {
+      "file_name": "blackboard.hpp",
+      "path": "CPP/engine/ecs/blackboard.hpp",
+      "sha256": "7489fe58f9ae3fe6cf9e204625c3cccd2d2df24da679512c4bf18b25dd089c40"
+    },
+    {
+      "file_name": "component_storage.cpp",
+      "path": "CPP/engine/ecs/component_storage.cpp",
+      "sha256": "176f599b1ee6526d9c21cbe4882d2c3951666fa4ae680d924e1b52f002aca8d0"
+    },
+    {
+      "file_name": "component_storage.hpp",
+      "path": "CPP/engine/ecs/component_storage.hpp",
+      "sha256": "c9eedabc04a7fdd48ac0597cf618d9a08af47d4607b6a2f419a8de83e9107ed9"
+    },
+    {
+      "file_name": "components.hpp",
+      "path": "CPP/engine/ecs/components.hpp",
+      "sha256": "e0a66b9136597a4e26c2bb08002bf3b1aef73f26f4cc40aa8574581a5cb4684c"
+    },
+    {
+      "file_name": "debug_types.hpp",
+      "path": "CPP/engine/ecs/debug/debug_types.hpp",
+      "sha256": "0731e20da821ac4b879d74d2ec3ff787e6fb7bd8ffa5848c1f272d11a83cdcc0"
+    },
+    {
+      "file_name": "json_serializer.cpp",
+      "path": "CPP/engine/ecs/debug/json_serializer.cpp",
+      "sha256": "8961a81881a1308a151f4c97c0c5c2d7f6032a4f6a468c31580629b1b0da6311"
+    },
+    {
+      "file_name": "json_serializer.hpp",
+      "path": "CPP/engine/ecs/debug/json_serializer.hpp",
+      "sha256": "5fdadce92396166f8e61929123b9575b1d1bb61d96c4fd9434f27d805a26cfdb"
+    },
+    {
+      "file_name": "destruction.cpp",
+      "path": "CPP/engine/ecs/destruction.cpp",
+      "sha256": "2b94b5103449563df6299591796b8c899502593aef0ea7404f9cafbba1d6ea98"
+    },
+    {
+      "file_name": "destruction.hpp",
+      "path": "CPP/engine/ecs/destruction.hpp",
+      "sha256": "02d25e4c2aa83c04206a80bd872cebb478497890dd4efb83e63da84b494e9c71"
+    },
+    {
+      "file_name": "entity_manager.cpp",
+      "path": "CPP/engine/ecs/entity_manager.cpp",
+      "sha256": "bf33c8954c2e1d45c7d5e3193d443578b28f8660b5afc7309557136adcad5b39"
+    },
+    {
+      "file_name": "entity_manager.hpp",
+      "path": "CPP/engine/ecs/entity_manager.hpp",
+      "sha256": "e9c67ef77959cfc1836f738c84404f2d19432a80d3a3a72638b74aefeb1d4b52"
+    },
+    {
+      "file_name": "sprite_sheet_math.hpp",
+      "path": "CPP/engine/ecs/sprite_sheet_math.hpp",
+      "sha256": "743c1bce5c640efb283832477af5431d9354a78564597c0efe7d82d83f612a9f"
+    },
+    {
+      "file_name": "animation_system.cpp",
+      "path": "CPP/engine/ecs/systems/animation_system.cpp",
+      "sha256": "c2726cfd94a9064e74afbbaa81cabfb222563c13609befe4a9870681da8679ba"
+    },
+    {
+      "file_name": "animation_system.hpp",
+      "path": "CPP/engine/ecs/systems/animation_system.hpp",
+      "sha256": "5cf7579e28a14ba269b81490f9eb184f24a4b95a82a64fd5e64bb4f317002548"
+    },
+    {
+      "file_name": "brute_force_strategy.cpp",
+      "path": "CPP/engine/ecs/systems/brute_force_strategy.cpp",
+      "sha256": "a12b06faa574d2e3d6baa668f769c8e71c7ee14e50eafc241446901b47af66ad"
+    },
+    {
+      "file_name": "brute_force_strategy.hpp",
+      "path": "CPP/engine/ecs/systems/brute_force_strategy.hpp",
+      "sha256": "846fb96d830e328d7eeb79387459e05303a6343a9c7608b3521626ff3388e7b4"
+    },
+    {
+      "file_name": "camera_control_system.cpp",
+      "path": "CPP/engine/ecs/systems/camera_control_system.cpp",
+      "sha256": "97788ad669101c6ef7cee58bf2ce88b31c17917d2343c04b2dcec2fc480862c6"
+    },
+    {
+      "file_name": "camera_control_system.hpp",
+      "path": "CPP/engine/ecs/systems/camera_control_system.hpp",
+      "sha256": "2940a1c9bee36836aa01d818c80684ea8d50e8664c54b35844655b0cef937f30"
+    },
+    {
+      "file_name": "camera_system.cpp",
+      "path": "CPP/engine/ecs/systems/camera_system.cpp",
+      "sha256": "84aee83b15ea611cdf343551d3e3128f9f94e6dc4e3f5595eb369b2125535925"
+    },
+    {
+      "file_name": "camera_system.hpp",
+      "path": "CPP/engine/ecs/systems/camera_system.hpp",
+      "sha256": "1762f5c261c49efe8e1480e3eda9eefc0cada52114ec30aa5dd36b73ac1859d9"
+    },
+    {
+      "file_name": "collision_math.cpp",
+      "path": "CPP/engine/ecs/systems/collision_math.cpp",
+      "sha256": "8882aef29ba4921729089755afcef3d8ddeeafb318bb53cd05bfdacad312f10e"
+    },
+    {
+      "file_name": "collision_math.hpp",
+      "path": "CPP/engine/ecs/systems/collision_math.hpp",
+      "sha256": "ea6f4a49aed379c9904e374a3be77ee943034646dbb36d50b35b3507e0d86e95"
+    },
+    {
+      "file_name": "collision_strategy.hpp",
+      "path": "CPP/engine/ecs/systems/collision_strategy.hpp",
+      "sha256": "0d41de6db590bec939d71e6eba26e70c2d1304356a176c0371bbbebfda5c7400"
+    },
+    {
+      "file_name": "collision_system.cpp",
+      "path": "CPP/engine/ecs/systems/collision_system.cpp",
+      "sha256": "a662590295e64eae4a068e06c44b337f21ca2cce8e8d298fabea9e6fe161de06"
+    },
+    {
+      "file_name": "collision_system.hpp",
+      "path": "CPP/engine/ecs/systems/collision_system.hpp",
+      "sha256": "9b820df798e4dfb0c7923160d68a69244ebc31f41bf28803fef05c710d0e0ca5"
+    },
+    {
+      "file_name": "debug_hud_system.cpp",
+      "path": "CPP/engine/ecs/systems/debug_hud_system.cpp",
+      "sha256": "79f82e034b77a940bf1bd8d45109800b152173bd7c0022b9bea33ff335d745a3"
+    },
+    {
+      "file_name": "debug_hud_system.hpp",
+      "path": "CPP/engine/ecs/systems/debug_hud_system.hpp",
+      "sha256": "4a08937e4cbc8f26b0c3ebc6177ca7cc3c04e9c8fb258be86a690b198d6767e5"
+    },
+    {
+      "file_name": "hud_system.cpp",
+      "path": "CPP/engine/ecs/systems/hud_system.cpp",
+      "sha256": "903b876ca8ccce944521e21301adb751bf16ad20d48451f4590b173a5d3553a7"
+    },
+    {
+      "file_name": "hud_system.hpp",
+      "path": "CPP/engine/ecs/systems/hud_system.hpp",
+      "sha256": "715b815e5c203bb465d3df5e3a495b74b85d31728a9acff142f87d2eb300d7ad"
+    },
+    {
+      "file_name": "input_system.cpp",
+      "path": "CPP/engine/ecs/systems/input_system.cpp",
+      "sha256": "49f212d876a4eb5ae98f414bee36b2246262ffffa055c7154096b291da4a7f2f"
+    },
+    {
+      "file_name": "input_system.hpp",
+      "path": "CPP/engine/ecs/systems/input_system.hpp",
+      "sha256": "f6516d519d498c2e99070ea27fccde26f923f0b5ffb2942069bca0d641a65549"
+    },
+    {
+      "file_name": "lifetime_system.cpp",
+      "path": "CPP/engine/ecs/systems/lifetime_system.cpp",
+      "sha256": "fdec585e8dfeab532bde6756209630afc9a849c6ed441b7830d6e479ec4c2040"
+    },
+    {
+      "file_name": "lifetime_system.hpp",
+      "path": "CPP/engine/ecs/systems/lifetime_system.hpp",
+      "sha256": "cfb566eac41e4385e60bc147ca290673c87ec9384c5d45f02ec6d329341b789c"
+    },
+    {
+      "file_name": "movement_system.cpp",
+      "path": "CPP/engine/ecs/systems/movement_system.cpp",
+      "sha256": "1524d5c2d5b1a2e7e76b66edf3f2cb4a03d84b1de9429ffb6d32b2380166d48b"
+    },
+    {
+      "file_name": "movement_system.hpp",
+      "path": "CPP/engine/ecs/systems/movement_system.hpp",
+      "sha256": "355234e7839c9c847479fff23df667fddd6f3be358e36fa6be6c641412f524de"
+    },
+    {
+      "file_name": "player_control_system.cpp",
+      "path": "CPP/engine/ecs/systems/player_control_system.cpp",
+      "sha256": "36c3c105b62194602ff872a80af57658245de651d1bf909bb9d80efe6914821e"
+    },
+    {
+      "file_name": "player_control_system.hpp",
+      "path": "CPP/engine/ecs/systems/player_control_system.hpp",
+      "sha256": "ac694f05ce2e6da8aca4a5c2caf0b3a52c9611f06d4b3ea024754f9b86c7c680"
+    },
+    {
+      "file_name": "quadtree_strategy.cpp",
+      "path": "CPP/engine/ecs/systems/quadtree_strategy.cpp",
+      "sha256": "3ddf8543035fb6f51674b591c7e764c09c4578c4de59d4d774692de334be93cc"
+    },
+    {
+      "file_name": "quadtree_strategy.hpp",
+      "path": "CPP/engine/ecs/systems/quadtree_strategy.hpp",
+      "sha256": "3d9b7316fdcd8c191431421573c1dec833d4ab41081c422949afc2ca446d3a9c"
+    },
+    {
+      "file_name": "render_system.cpp",
+      "path": "CPP/engine/ecs/systems/render_system.cpp",
+      "sha256": "a154288563abf50e8926f07c8c86464a4a70f3ac46ab7eda11093305fe4d4a51"
+    },
+    {
+      "file_name": "render_system.hpp",
+      "path": "CPP/engine/ecs/systems/render_system.hpp",
+      "sha256": "25b5975b695746f2fd6ab23b51ca94f8a96eccb1605ce52d7131f63d8f49bb34"
+    },
+    {
+      "file_name": "rotation_system.cpp",
+      "path": "CPP/engine/ecs/systems/rotation_system.cpp",
+      "sha256": "0c206f67808340be038c3d0855301e001f2957c2079ae3fc99ff229824f158b4"
+    },
+    {
+      "file_name": "rotation_system.hpp",
+      "path": "CPP/engine/ecs/systems/rotation_system.hpp",
+      "sha256": "271481961fe9bcc425f9601ed7e074d86d4ed41d57de4d2d8779e7f7f8498495"
+    },
+    {
+      "file_name": "screenshot_system.cpp",
+      "path": "CPP/engine/ecs/systems/screenshot_system.cpp",
+      "sha256": "361c3185ce45da4363d576e6a8ecd4b874d359038f9daa14e7098b14988f28ce"
+    },
+    {
+      "file_name": "screenshot_system.hpp",
+      "path": "CPP/engine/ecs/systems/screenshot_system.hpp",
+      "sha256": "58c59c9432ffb20c41ccfa1634c6d0c3b7fda63b8b38a04d378c701ae05da7e7"
+    },
+    {
+      "file_name": "script_system.cpp",
+      "path": "CPP/engine/ecs/systems/script_system.cpp",
+      "sha256": "edecec23894c34de6f733ff01f8c97906e1271fb76a7edea8601eef57c4edcc6"
+    },
+    {
+      "file_name": "script_system.hpp",
+      "path": "CPP/engine/ecs/systems/script_system.hpp",
+      "sha256": "2fc7330eb27a96e7fb678f0f8a7fe7fef082cee7342f72d4a2e44e2ec731f1c2"
+    },
+    {
+      "file_name": "uniform_grid_strategy.cpp",
+      "path": "CPP/engine/ecs/systems/uniform_grid_strategy.cpp",
+      "sha256": "59c11ae2622ec091aee230e5b8eeda566755d95b1d48d5d7c7204bb9fff543a2"
+    },
+    {
+      "file_name": "uniform_grid_strategy.hpp",
+      "path": "CPP/engine/ecs/systems/uniform_grid_strategy.hpp",
+      "sha256": "3140bb5dfcd0bb4ee9432444398780b90e7528881e7c094e3c2f05c006a1402e"
+    },
+    {
+      "file_name": "wrap_system.cpp",
+      "path": "CPP/engine/ecs/systems/wrap_system.cpp",
+      "sha256": "d8541fa22e5046c21808d0501f4a26bc8d5600fb05dcecc1fffb87ddf0a0e0fd"
+    },
+    {
+      "file_name": "wrap_system.hpp",
+      "path": "CPP/engine/ecs/systems/wrap_system.hpp",
+      "sha256": "f4c2a387dfca33bbccaaf86acbe71518f23acac226f2beb8b2638fcc46f864b9"
+    },
+    {
+      "file_name": "gamedata_loader.cpp",
+      "path": "CPP/engine/gamedata_loader.cpp",
+      "sha256": "2ec4e95c003480b55fbceaba2c884785e90f8096e12151decd6dc2eb383e9c26"
+    },
+    {
+      "file_name": "gamedata_loader.hpp",
+      "path": "CPP/engine/gamedata_loader.hpp",
+      "sha256": "f2a35f3d6d740333d116a889b35938b9116e4a46a02caa0a59d3892e14d7c0b4"
+    },
+    {
+      "file_name": "lua_bindings.cpp",
+      "path": "CPP/engine/lua_bindings.cpp",
+      "sha256": "a5eece1d63ef66ce9483756bbfecc9ec85a52a6dfc464c55ea8a90347d5e9a37"
+    },
+    {
+      "file_name": "lua_bindings.hpp",
+      "path": "CPP/engine/lua_bindings.hpp",
+      "sha256": "91928f6dec3ec048b7471554f430551fdc4096701c0a2c689fcc9ae733e02d03"
+    },
+    {
+      "file_name": "lua_manager.cpp",
+      "path": "CPP/engine/lua_manager.cpp",
+      "sha256": "808c4dde401e88f5e42c1c0be88f5b555792dba2d80955d2d85f5f17a95d1f6f"
+    },
+    {
+      "file_name": "lua_manager.hpp",
+      "path": "CPP/engine/lua_manager.hpp",
+      "sha256": "53e034ebaa98289f26427737e0d64eca67c260b461eb3059e5a8e9f86c714f51"
+    },
+    {
+      "file_name": "project_paths.hpp",
+      "path": "CPP/engine/project_paths.hpp",
+      "sha256": "1d3c825a93bb941a4a6cd77829b431f0c3864045e872a00381d0b52f58f5274c"
+    },
+    {
+      "file_name": "resource_manager.cpp",
+      "path": "CPP/engine/resource_manager.cpp",
+      "sha256": "11973c5be54067f912fd9a1fe49598d5ccb78def9af2ffadbf473381372e52a8"
+    },
+    {
+      "file_name": "resource_manager.hpp",
+      "path": "CPP/engine/resource_manager.hpp",
+      "sha256": "f7e364ff4ae42b258b773261ba22c9d6d83e267b90389a01fd645c39c7b36055"
+    },
+    {
+      "file_name": "CMakeLists.txt",
+      "path": "CPP/engine/tests/CMakeLists.txt",
+      "sha256": "a6aecf41ba9c48ca87446d7f2d789fea92c4c0195afec1b322bb773d29e6f0df"
+    },
+    {
+      "file_name": "test_aabb_overlap_properties.cpp",
+      "path": "CPP/engine/tests/property/test_aabb_overlap_properties.cpp",
+      "sha256": "78de45a20988aad0356b29eb4c369c3f1c1dfcd0c24f3657f1f1ef9afb0aa8bd"
+    },
+    {
+      "file_name": "test_animation_state_component_properties.cpp",
+      "path": "CPP/engine/tests/property/test_animation_state_component_properties.cpp",
+      "sha256": "9a62ef5ec2beabfb7b7d7d4ec3f607f8a3eff87bcf039967107ff7c4bb82d8c0"
+    },
+    {
+      "file_name": "test_animation_system_properties.cpp",
+      "path": "CPP/engine/tests/property/test_animation_system_properties.cpp",
+      "sha256": "75dba35a4a7038fe128e727c7188487f778bb403c6542639a15618b8dba5e088"
+    },
+    {
+      "file_name": "test_blackboard_properties.cpp",
+      "path": "CPP/engine/tests/property/test_blackboard_properties.cpp",
+      "sha256": "9ba0deb6c3559e065707a469ba21afca8075fae0b04d425a5aa790d7bfaccccd"
+    },
+    {
+      "file_name": "test_brute_force_properties.cpp",
+      "path": "CPP/engine/tests/property/test_brute_force_properties.cpp",
+      "sha256": "816d9dc4c9140b51c1a615ab572a9db3b19e754ef39cb6cbc3fb65facc7a0f4a"
+    },
+    {
+      "file_name": "test_camera_control_properties.cpp",
+      "path": "CPP/engine/tests/property/test_camera_control_properties.cpp",
+      "sha256": "a287fa3d24157aad9dcfb7b87ad880c8e00965879cf85ab7b26704d977f8da75"
+    },
+    {
+      "file_name": "test_camera_properties.cpp",
+      "path": "CPP/engine/tests/property/test_camera_properties.cpp",
+      "sha256": "2146c1025f9fd2fb8c027efc461ea7187dd8a05e3bac66343a9f27e53cc2f4a8"
+    },
+    {
+      "file_name": "test_circle_collider_properties.cpp",
+      "path": "CPP/engine/tests/property/test_circle_collider_properties.cpp",
+      "sha256": "15c9118a0393eeb48bb52e187f0049bf339b079c6ec7a6e193dd4eb89ce9a9e2"
+    },
+    {
+      "file_name": "test_collision_pair_count_properties.cpp",
+      "path": "CPP/engine/tests/property/test_collision_pair_count_properties.cpp",
+      "sha256": "b6ef11b77c5b1a1eb975890eb92c397b0f15361ab94d2b148a88ef37b003ce62"
+    },
+    {
+      "file_name": "test_collision_system_properties.cpp",
+      "path": "CPP/engine/tests/property/test_collision_system_properties.cpp",
+      "sha256": "75738f7809b52cd4db22f74802b2900ea925e6ad0ea642e71de5f1229805fc03"
+    },
+    {
+      "file_name": "test_component_properties.cpp",
+      "path": "CPP/engine/tests/property/test_component_properties.cpp",
+      "sha256": "a607cf916f3d0a034ef8bda4237cd5db47e0ec65a4e62882fd5fa659e30349f6"
+    },
+    {
+      "file_name": "test_entity_properties.cpp",
+      "path": "CPP/engine/tests/property/test_entity_properties.cpp",
+      "sha256": "78c45e6e66091c25c147806606152325587bc1ec7132424f79aec93a36cf39e3"
+    },
+    {
+      "file_name": "test_gamedata_loader_properties.cpp",
+      "path": "CPP/engine/tests/property/test_gamedata_loader_properties.cpp",
+      "sha256": "7d882c67e9d429a85381c65ee0b5daa02d0421e947ff8aaeddc3384593fdc521"
+    },
+    {
+      "file_name": "test_grid_component_properties.cpp",
+      "path": "CPP/engine/tests/property/test_grid_component_properties.cpp",
+      "sha256": "4beab5708a8af12818d1cf6cdada667558b1558d24cfb665ecdd249a9f066625"
+    },
+    {
+      "file_name": "test_hud_properties.cpp",
+      "path": "CPP/engine/tests/property/test_hud_properties.cpp",
+      "sha256": "d8f29dab00b5c0b145299719ee5bd9927c8a64203cc79c6de8c0e1d1c71d816a"
+    },
+    {
+      "file_name": "test_lifetime_system_properties.cpp",
+      "path": "CPP/engine/tests/property/test_lifetime_system_properties.cpp",
+      "sha256": "927d7468f90ffc258b429ce2b58e6ea149fe5962a8ee7e5eb1e9d27716aee2c7"
+    },
+    {
+      "file_name": "test_lua_bindings_properties.cpp",
+      "path": "CPP/engine/tests/property/test_lua_bindings_properties.cpp",
+      "sha256": "18fd120f239e30ab18654a64ec8dc47b4dc12ccea03644fc9a4e905dd9ef6415"
+    },
+    {
+      "file_name": "test_new_component_properties.cpp",
+      "path": "CPP/engine/tests/property/test_new_component_properties.cpp",
+      "sha256": "8042bd0e26992a973f2ed01cc94cfab35a497de82e2aa2f07960996ed8a38868"
+    },
+    {
+      "file_name": "test_obb_collision_properties.cpp",
+      "path": "CPP/engine/tests/property/test_obb_collision_properties.cpp",
+      "sha256": "c54024bead5ad03d497b515da0279d0edf2beacae022e2f7ba4eecf0f0a83853"
+    },
+    {
+      "file_name": "test_quadtree_properties.cpp",
+      "path": "CPP/engine/tests/property/test_quadtree_properties.cpp",
+      "sha256": "60acfc437cf95d2bab525f7d0ad61c17cb9447bd8656c435e6cdb2cd9678fa83"
+    },
+    {
+      "file_name": "test_render_decision_properties.cpp",
+      "path": "CPP/engine/tests/property/test_render_decision_properties.cpp",
+      "sha256": "3f5576b5d2070c03744793b9a51d0a8d633492bae949cd4a1c0bdbf999830695"
+    },
+    {
+      "file_name": "test_resource_manager_properties.cpp",
+      "path": "CPP/engine/tests/property/test_resource_manager_properties.cpp",
+      "sha256": "5eeef377f177b990cef7896bf97d09ee83fc46a6510c3343784b0e9f566c0eef"
+    },
+    {
+      "file_name": "test_rotation_system_properties.cpp",
+      "path": "CPP/engine/tests/property/test_rotation_system_properties.cpp",
+      "sha256": "0255ac2100ade3ab91a0bd96c65fd0229602cbfdf389ad569087822461b85594"
+    },
+    {
+      "file_name": "test_script_properties.cpp",
+      "path": "CPP/engine/tests/property/test_script_properties.cpp",
+      "sha256": "e1647c48665eaed876b0d8c5cb37b9c871db1255115d06da1d11006bb7f7ff67"
+    },
+    {
+      "file_name": "test_sprite_sheet_properties.cpp",
+      "path": "CPP/engine/tests/property/test_sprite_sheet_properties.cpp",
+      "sha256": "9e4531fc858468b12eaf31a451f1e82a48fcbbb23ca008cbc6fd76b748f4c0e7"
+    },
+    {
+      "file_name": "test_timer_bugfix_properties.cpp",
+      "path": "CPP/engine/tests/property/test_timer_bugfix_properties.cpp",
+      "sha256": "b4a3a7d826feb4ed063341356e3d560b39df5849d8aadb52410c91eae64308ec"
+    },
+    {
+      "file_name": "test_timer_no_advance_properties.cpp",
+      "path": "CPP/engine/tests/property/test_timer_no_advance_properties.cpp",
+      "sha256": "b20cb6648531e81c607ccf24e77720a8aa1c0abefc5877e04ec8fc89d5ba87f0"
+    },
+    {
+      "file_name": "test_timer_properties.cpp",
+      "path": "CPP/engine/tests/property/test_timer_properties.cpp",
+      "sha256": "aa9b42130493f4482a2c1cd3f8b1534b9ea686d06144bec370ec5f4155d12d03"
+    },
+    {
+      "file_name": "test_uniform_grid_properties.cpp",
+      "path": "CPP/engine/tests/property/test_uniform_grid_properties.cpp",
+      "sha256": "840f83ee176a36e469c345a48313307f81368ebff1a22c98a5a969f996b539f9"
+    },
+    {
+      "file_name": "test_wrap_system_properties.cpp",
+      "path": "CPP/engine/tests/property/test_wrap_system_properties.cpp",
+      "sha256": "654f637edd3d27122a80818fcea780cb15fed6c5dfdccc5ee4dc2aa1b74bbfee"
+    },
+    {
+      "file_name": "test_animation_definitions_loader.cpp",
+      "path": "CPP/engine/tests/unit/test_animation_definitions_loader.cpp",
+      "sha256": "983c440a32f00c031ee174570cdd765b548a7f757adbd304459fc2e108890de0"
+    },
+    {
+      "file_name": "test_animation_state_component.cpp",
+      "path": "CPP/engine/tests/unit/test_animation_state_component.cpp",
+      "sha256": "3d454b2561e6141fc1b7e39cdc20f45cda419034fd04003f86fc53e920572a43"
+    },
+    {
+      "file_name": "test_animation_system.cpp",
+      "path": "CPP/engine/tests/unit/test_animation_system.cpp",
+      "sha256": "c47639bcdde0c3706fba5b4fe9c9f9b63e161bbe0d9486c474a9e9c31f97506e"
+    },
+    {
+      "file_name": "test_blackboard.cpp",
+      "path": "CPP/engine/tests/unit/test_blackboard.cpp",
+      "sha256": "a937cfc66db3a6856de14870d53cd8df141f0326716aea13369ca071adb0ba69"
+    },
+    {
+      "file_name": "test_brute_force_strategy.cpp",
+      "path": "CPP/engine/tests/unit/test_brute_force_strategy.cpp",
+      "sha256": "c3de549a8f227c631ce79e1c8641afdb48f4a25e43a756ee1d3720078b92ad03"
+    },
+    {
+      "file_name": "test_camera_control_system.cpp",
+      "path": "CPP/engine/tests/unit/test_camera_control_system.cpp",
+      "sha256": "1ec1d83a0e364a0d65f9b95a7aa0ba685578c50e995d031a02d754ec1d1f929d"
+    },
+    {
+      "file_name": "test_camera_system.cpp",
+      "path": "CPP/engine/tests/unit/test_camera_system.cpp",
+      "sha256": "33f7a79aa229755a21e9aabba22523acfa8de1747c829e0dc444ef1e9ba436d2"
+    },
+    {
+      "file_name": "test_circle_aabb_overlap.cpp",
+      "path": "CPP/engine/tests/unit/test_circle_aabb_overlap.cpp",
+      "sha256": "702c56ce722b4cf394bbcee12747a9c5101e09fbd39a2c34e86041ce38709d04"
+    },
+    {
+      "file_name": "test_circle_overlap.cpp",
+      "path": "CPP/engine/tests/unit/test_circle_overlap.cpp",
+      "sha256": "f72656a5378c4ced142573043469b08f986c3cb92433e83d797e617900eb93f4"
+    },
+    {
+      "file_name": "test_circle_pipeline.cpp",
+      "path": "CPP/engine/tests/unit/test_circle_pipeline.cpp",
+      "sha256": "87a26dfabe80d2bf4090b420e49cffd028f5b994f9ebfffc084f86292ac1ef51"
+    },
+    {
+      "file_name": "test_collision_math.cpp",
+      "path": "CPP/engine/tests/unit/test_collision_math.cpp",
+      "sha256": "4f1a38e3d8b458ecf9c2f509128373e6489858118993df993ca5f9dec389ba47"
+    },
+    {
+      "file_name": "test_collision_pair_count_unit.cpp",
+      "path": "CPP/engine/tests/unit/test_collision_pair_count_unit.cpp",
+      "sha256": "60a69b36757aa41e0f92a43104366e189ec888301ad18adceee0f9d72cc8fa36"
+    },
+    {
+      "file_name": "test_collision_system.cpp",
+      "path": "CPP/engine/tests/unit/test_collision_system.cpp",
+      "sha256": "95a4cd45034022071b6791c2d44a1520fe50165a6fa427adf452e3d84477e360"
+    },
+    {
+      "file_name": "test_component_storage.cpp",
+      "path": "CPP/engine/tests/unit/test_component_storage.cpp",
+      "sha256": "b7b4325079dfc49a225e26ada41957b131e2811a6752ab43d5d9ffd5536b45e5"
+    },
+    {
+      "file_name": "test_debug_hud_system.cpp",
+      "path": "CPP/engine/tests/unit/test_debug_hud_system.cpp",
+      "sha256": "93bec643c41856839525f73b595212338d3f864389d8815aa53d0577342a41be"
+    },
+    {
+      "file_name": "test_destruction_pipeline.cpp",
+      "path": "CPP/engine/tests/unit/test_destruction_pipeline.cpp",
+      "sha256": "579cf96687060e5df387359d2f54db38bbfebc2edde6c00abf76ca7cb38c6e01"
+    },
+    {
+      "file_name": "test_entity_manager.cpp",
+      "path": "CPP/engine/tests/unit/test_entity_manager.cpp",
+      "sha256": "b47ce437b5ada9ddce4eebff67a2a6b09a8fbb0249db9bce0e16cf866850d733"
+    },
+    {
+      "file_name": "test_gamedata_collider.cpp",
+      "path": "CPP/engine/tests/unit/test_gamedata_collider.cpp",
+      "sha256": "9c9599474ed111ba4c44d88fee384cd76bfbc7f6303b82523f0153961ceb95f4"
+    },
+    {
+      "file_name": "test_gamedata_loader.cpp",
+      "path": "CPP/engine/tests/unit/test_gamedata_loader.cpp",
+      "sha256": "a79c5c0c69f9a3a6f6112ae1379442ff17bd52e5e8ed28f77b2864a5530b695e"
+    },
+    {
+      "file_name": "test_hud_system.cpp",
+      "path": "CPP/engine/tests/unit/test_hud_system.cpp",
+      "sha256": "adca89499f2fb4215cff054dbf79472130a4a25ea912cb37aec5ab82b6a3da6d"
+    },
+    {
+      "file_name": "test_input_system_mouse.cpp",
+      "path": "CPP/engine/tests/unit/test_input_system_mouse.cpp",
+      "sha256": "5319240fd4ccffe626cdd7bb58ebe4b0f3c74aef8f32056526e304d9d5d574ed"
+    },
+    {
+      "file_name": "test_lifetime_system.cpp",
+      "path": "CPP/engine/tests/unit/test_lifetime_system.cpp",
+      "sha256": "8697ffc023c2d01fe270bc883b2c35e315eee32010c73c806ec32d1cbd539db2"
+    },
+    {
+      "file_name": "test_lua_bindings.cpp",
+      "path": "CPP/engine/tests/unit/test_lua_bindings.cpp",
+      "sha256": "c6a37f5d4fecd110f1bfa7d4195e7ad997541aef97189578207931cb96f4e8e5"
+    },
+    {
+      "file_name": "test_lua_manager.cpp",
+      "path": "CPP/engine/tests/unit/test_lua_manager.cpp",
+      "sha256": "893f4534a3dea08ce7c75ded0806d7709736fbb800ce1f84f7abf20fb9d839ad"
+    },
+    {
+      "file_name": "test_movement_wrap_skip.cpp",
+      "path": "CPP/engine/tests/unit/test_movement_wrap_skip.cpp",
+      "sha256": "b86349403940f5ae0cbe2b9923735000a36d7308e1ff341b0cb12c3b74b82025"
+    },
+    {
+      "file_name": "test_new_grid_components.cpp",
+      "path": "CPP/engine/tests/unit/test_new_grid_components.cpp",
+      "sha256": "a106c7549f3dc82e0671e2fb6cf32ab988f548f6475050d86830dadda8f81583"
+    },
+    {
+      "file_name": "test_obb_circle_overlap.cpp",
+      "path": "CPP/engine/tests/unit/test_obb_circle_overlap.cpp",
+      "sha256": "b06c3867da3dae41e35d59d05943598adaa5f89ea280b3b1e993157a0a590d6d"
+    },
+    {
+      "file_name": "test_obb_obb_overlap.cpp",
+      "path": "CPP/engine/tests/unit/test_obb_obb_overlap.cpp",
+      "sha256": "16d6673abab9742b7bf2c4ecd97589e9e2da9807498e02a45020e617081d7ff8"
+    },
+    {
+      "file_name": "test_obb_pipeline.cpp",
+      "path": "CPP/engine/tests/unit/test_obb_pipeline.cpp",
+      "sha256": "c59d5ea00e81a9e3db211b75a25cd78f6064b7531211b784d317e96094250f4f"
+    },
+    {
+      "file_name": "test_quadtree_strategy.cpp",
+      "path": "CPP/engine/tests/unit/test_quadtree_strategy.cpp",
+      "sha256": "0eeab92b05632a282892de40dfe7dfb25cbef90f4da34866ca036e6904498339"
+    },
+    {
+      "file_name": "test_render_decision.cpp",
+      "path": "CPP/engine/tests/unit/test_render_decision.cpp",
+      "sha256": "1a49d419efd85c2308f38d3573210ddd6699a476b430625f8332dc6b97aec41b"
+    },
+    {
+      "file_name": "test_resource_manager.cpp",
+      "path": "CPP/engine/tests/unit/test_resource_manager.cpp",
+      "sha256": "700c432b16ba40ab883e860ea0ad4aa94dde14a3ce42d86c3a013a000576a418"
+    },
+    {
+      "file_name": "test_rotation_system.cpp",
+      "path": "CPP/engine/tests/unit/test_rotation_system.cpp",
+      "sha256": "ea72bab6e33cf14875e355fd8d59482fa0f6208c147b85722faa3a2552965c2d"
+    },
+    {
+      "file_name": "test_script_system.cpp",
+      "path": "CPP/engine/tests/unit/test_script_system.cpp",
+      "sha256": "fa51b8efebe98ba4ab617511574ee378568b7fb8c0cb0ab04c624debbddaa083"
+    },
+    {
+      "file_name": "test_sprite_sheet.cpp",
+      "path": "CPP/engine/tests/unit/test_sprite_sheet.cpp",
+      "sha256": "bd95b2d077e47f25e984047000754919b33b2f2ef340a6ce9f49736ac638ea2c"
+    },
+    {
+      "file_name": "test_timer.cpp",
+      "path": "CPP/engine/tests/unit/test_timer.cpp",
+      "sha256": "e682bbc872932208b8cf469b144e2908fa889186dc20cf5c3438f8aa2ddb91ab"
+    },
+    {
+      "file_name": "test_timer_no_advance.cpp",
+      "path": "CPP/engine/tests/unit/test_timer_no_advance.cpp",
+      "sha256": "70c79b9de5cce452cd43990d72327cd64fad437ce7f730cb5274015622f6fe3c"
+    },
+    {
+      "file_name": "test_uniform_grid_strategy.cpp",
+      "path": "CPP/engine/tests/unit/test_uniform_grid_strategy.cpp",
+      "sha256": "94dc54fac8e06732d259524435b91b5c46709a793d06c4cd6a4771f81e2bfac4"
+    },
+    {
+      "file_name": "test_wrap_system.cpp",
+      "path": "CPP/engine/tests/unit/test_wrap_system.cpp",
+      "sha256": "68c1074f8d54cb7fc39665ba8569fe761e169b344b86e49969dc24b906588eb1"
+    },
+    {
+      "file_name": "timer.cpp",
+      "path": "CPP/engine/timer.cpp",
+      "sha256": "735836bc23fdf9dea4f9122bb088e72aa43a037d55853576de1d18ebba1c47de"
+    },
+    {
+      "file_name": "timer.hpp",
+      "path": "CPP/engine/timer.hpp",
+      "sha256": "96e4a8565ca9013059fe8da372ad9a57a2ecc51f6d08b095142f0e25fbffdbbe"
+    },
+    {
+      "file_name": "CMakeLists.txt",
+      "path": "CPP/game/CMakeLists.txt",
+      "sha256": "2e77e23aff9deb60f1155f52c5391cf3767f7797b221a340ce53059bb7712c65"
+    },
+    {
+      "file_name": "animation_state_system.cpp",
+      "path": "CPP/game/animation_state_system.cpp",
+      "sha256": "0d26c76f228fdea820e6bb2340a9c757f8c80768cf0450c5ca0301f2de515311"
+    },
+    {
+      "file_name": "animation_state_system.hpp",
+      "path": "CPP/game/animation_state_system.hpp",
+      "sha256": "e50657c5cac587781d3c72ade95a53949fbff8bf9c0f7e60f39d99ff3620ed9d"
+    },
+    {
+      "file_name": "block_physics_system.cpp",
+      "path": "CPP/game/block_physics_system.cpp",
+      "sha256": "285861c803e404e41c0abbda74e56e97ce657bff5ff6ca9416cb6910561e8d81"
+    },
+    {
+      "file_name": "block_physics_system.hpp",
+      "path": "CPP/game/block_physics_system.hpp",
+      "sha256": "26c59c9371823e7172b4e6587790debe5eca8ee5db44f2a4b537c80eb438bf51"
+    },
+    {
+      "file_name": "block_spawn_system.cpp",
+      "path": "CPP/game/block_spawn_system.cpp",
+      "sha256": "d0642043dcae288c4c2a58ade469e0af4551f156cdff7eca1104f7d7887690f6"
+    },
+    {
+      "file_name": "block_spawn_system.hpp",
+      "path": "CPP/game/block_spawn_system.hpp",
+      "sha256": "84d956fc9cf9b23bb1aed38e5eefbc33c28452614a79a2b4e90484055199d9e5"
+    },
+    {
+      "file_name": "board_shuffle_system.cpp",
+      "path": "CPP/game/board_shuffle_system.cpp",
+      "sha256": "0a9af809422589bf24af667c3e6694b1c959b9ab5ec2d23d870f101bc345afb8"
+    },
+    {
+      "file_name": "board_shuffle_system.hpp",
+      "path": "CPP/game/board_shuffle_system.hpp",
+      "sha256": "38755c435098fb22cfaa385bef52259d9dcee2cf61d501929092ebbd3dd133e8"
+    },
+    {
+      "file_name": "board_update_system.cpp",
+      "path": "CPP/game/board_update_system.cpp",
+      "sha256": "852a44b639263670de82c53841f51952e743fb23f09e356b1d42c67ee0604218"
+    },
+    {
+      "file_name": "board_update_system.hpp",
+      "path": "CPP/game/board_update_system.hpp",
+      "sha256": "113c0e8237308ca796c8ce262caef229aaebe34772a183521f18a4cf8eeb6d2b"
+    },
+    {
+      "file_name": "cli_parser.cpp",
+      "path": "CPP/game/cli_parser.cpp",
+      "sha256": "8b025dcc28cfdd2485ba3b486a021446a7615a26b49fa0c9dae0701134910ced"
+    },
+    {
+      "file_name": "cli_parser.hpp",
+      "path": "CPP/game/cli_parser.hpp",
+      "sha256": "53b7c7a22eeb9101087b11e0c1d083ae97e0eda551c9e21a421d1c286b4b12e2"
+    },
+    {
+      "file_name": "debug_state.hpp",
+      "path": "CPP/game/debug_state.hpp",
+      "sha256": "3e6c2b5c2c17e961682f4dd03353d95f7079a2e9c9425a33f633e3e1b9614b8f"
+    },
+    {
+      "file_name": "game_state_system.cpp",
+      "path": "CPP/game/game_state_system.cpp",
+      "sha256": "322675a08db2db0397f45c6c7e20e362921ce711eb3db740e3da260fca07a17a"
+    },
+    {
+      "file_name": "game_state_system.hpp",
+      "path": "CPP/game/game_state_system.hpp",
+      "sha256": "cf9e9574fcb24f0c09f1e2a8ea6ff07b7d80d24df8ca1cc34873121e391b6610"
+    },
+    {
+      "file_name": "grid_render_system.cpp",
+      "path": "CPP/game/grid_render_system.cpp",
+      "sha256": "bf80e93386386a954aef67b4c5ced372c72e63b83aece427935269a98ebc087b"
+    },
+    {
+      "file_name": "grid_render_system.hpp",
+      "path": "CPP/game/grid_render_system.hpp",
+      "sha256": "3875417e48cc25a72054beb5f56cb033f569e45bb9fbfe57fa87975b79c9b3d8"
+    },
+    {
+      "file_name": "hud_update_system.cpp",
+      "path": "CPP/game/hud_update_system.cpp",
+      "sha256": "e5d768eba16be2a53b54b383241cd9d5ff9748754bfda02bdf0beb6a6b9fefb2"
+    },
+    {
+      "file_name": "hud_update_system.hpp",
+      "path": "CPP/game/hud_update_system.hpp",
+      "sha256": "0cee6120d0c2c1fbb6ae8ea514f95d9796b57e4cbbeb276d172da22ee9e4a5e7"
+    },
+    {
+      "file_name": "main.cpp",
+      "path": "CPP/game/main.cpp",
+      "sha256": "598dca66498bd941b64e7323ee3e52ed77411cc481f74b032acae7a7b464cc60"
+    },
+    {
+      "file_name": "match3_input_system.cpp",
+      "path": "CPP/game/match3_input_system.cpp",
+      "sha256": "596395173169b821695f78a8970388169b1b7d420b7803b673fa7ee1be78879d"
+    },
+    {
+      "file_name": "match3_input_system.hpp",
+      "path": "CPP/game/match3_input_system.hpp",
+      "sha256": "738b4af8476074426002fedfb44e732761c3d0d81377288860a66d46f6e7df1a"
+    },
+    {
+      "file_name": "match_detection_system.cpp",
+      "path": "CPP/game/match_detection_system.cpp",
+      "sha256": "f4e3d27c3acc524e765238966988e4f438f8208d7483648dd2523a9c53d5ca7a"
+    },
+    {
+      "file_name": "match_detection_system.hpp",
+      "path": "CPP/game/match_detection_system.hpp",
+      "sha256": "37b3b0aefa31626bb50f714202ba058be90c7ccad94a0a89109d7df023cad584"
+    },
+    {
+      "file_name": "match_highlight_system.cpp",
+      "path": "CPP/game/match_highlight_system.cpp",
+      "sha256": "324082d064d8362ab3abbc26b3abfe9a9544b1436af85d3dc14b0f24bc8e4e5e"
+    },
+    {
+      "file_name": "match_highlight_system.hpp",
+      "path": "CPP/game/match_highlight_system.hpp",
+      "sha256": "dce1bb5e8926452ae5c0e516b1fb1b386fed9f0bdaf99ed361ab7fc1283c077d"
+    },
+    {
+      "file_name": "scoring.cpp",
+      "path": "CPP/game/scoring.cpp",
+      "sha256": "50dea6025ad42f0deaf4a4398ceebcea3a9a041435941508dc1b726a4fca3c90"
+    },
+    {
+      "file_name": "scoring.hpp",
+      "path": "CPP/game/scoring.hpp",
+      "sha256": "77691ea8f062114a3eabd60968e16af88ebaae3d9010491451597068583019a7"
+    },
+    {
+      "file_name": "script_loader.cpp",
+      "path": "CPP/game/script_loader.cpp",
+      "sha256": "933b88ca6b4ba9c3972f4032614b55766dd7c2a044f1286b322cb6f7c29c424a"
+    },
+    {
+      "file_name": "script_loader.hpp",
+      "path": "CPP/game/script_loader.hpp",
+      "sha256": "9ae4c35230e92c16af20d2a817086d0f88fc40a8339f24ecaeae7e64fcd1969d"
+    },
+    {
+      "file_name": "CMakeLists.txt",
+      "path": "CPP/game/tests/CMakeLists.txt",
+      "sha256": "702dfbdf80f65a6b1189aca1854d5877747d89727f14437a09bb1342d2473239"
+    },
+    {
+      "file_name": "test_animation_state_system_properties.cpp",
+      "path": "CPP/game/tests/property/test_animation_state_system_properties.cpp",
+      "sha256": "c50d5a9c1091a8f6eb812e4ed962bd31513d261ff137e17c24cdff5cca191796"
+    },
+    {
+      "file_name": "test_block_physics_properties.cpp",
+      "path": "CPP/game/tests/property/test_block_physics_properties.cpp",
+      "sha256": "8019a08f58f1427e5b66b911f16a9fc8cc1c16816e5ac3d37bee6213fa627b9e"
+    },
+    {
+      "file_name": "test_block_spawn_properties.cpp",
+      "path": "CPP/game/tests/property/test_block_spawn_properties.cpp",
+      "sha256": "683d8e93bc517469a49bbd21834416d23e8846ad16e6f44c30be269ff56b9577"
+    },
+    {
+      "file_name": "test_board_shuffle_properties.cpp",
+      "path": "CPP/game/tests/property/test_board_shuffle_properties.cpp",
+      "sha256": "052f79bfec7c170aa5d8e180db8dbcf21e0bccbaf00853ef855f4826cff163d3"
+    },
+    {
+      "file_name": "test_board_update_properties.cpp",
+      "path": "CPP/game/tests/property/test_board_update_properties.cpp",
+      "sha256": "a48c19e972affd19cf62cdc6a10ae60ec27a186fa1d02959946c224e35e80626"
+    },
+    {
+      "file_name": "test_cli_parser_properties.cpp",
+      "path": "CPP/game/tests/property/test_cli_parser_properties.cpp",
+      "sha256": "532355da0296ccd8dd593f846ea915032ccf085b087cfad6d27d2e4dc7fd2bb2"
+    },
+    {
+      "file_name": "test_debug_state_properties.cpp",
+      "path": "CPP/game/tests/property/test_debug_state_properties.cpp",
+      "sha256": "4850fb9c77c465b97959e21c8b5e295fb3611530ed0c72a8c308ea26cc682b1a"
+    },
+    {
+      "file_name": "test_game_state_properties.cpp",
+      "path": "CPP/game/tests/property/test_game_state_properties.cpp",
+      "sha256": "05e6f1294f26dc15762e0529d5f00c29797f43595e97346c803005d1719ece9b"
+    },
+    {
+      "file_name": "test_grid_render_properties.cpp",
+      "path": "CPP/game/tests/property/test_grid_render_properties.cpp",
+      "sha256": "3abf39a440dd3ce4f9c8947993f25ff56609fa85ff732875b23dfaaee9371d28"
+    },
+    {
+      "file_name": "test_hud_update_properties.cpp",
+      "path": "CPP/game/tests/property/test_hud_update_properties.cpp",
+      "sha256": "fc39ff86370d63508b723a86490578a5bce7d586cf3626a7c043cc784e395057"
+    },
+    {
+      "file_name": "test_match_detection_properties.cpp",
+      "path": "CPP/game/tests/property/test_match_detection_properties.cpp",
+      "sha256": "3db09878321c699684edb69a92300119355c870b4d2fb81b253ebf81d6a71adb"
+    },
+    {
+      "file_name": "test_match_highlight_properties.cpp",
+      "path": "CPP/game/tests/property/test_match_highlight_properties.cpp",
+      "sha256": "5066cd19368e5dfb042dae30b75240f265351fb622ab3f78a870a4e30c82632b"
+    },
+    {
+      "file_name": "test_animation_state_system.cpp",
+      "path": "CPP/game/tests/unit/test_animation_state_system.cpp",
+      "sha256": "231f8675ea2df3a0d6254619273f7db7e4a7c88726aa56937341c3c59aa93eb4"
+    },
+    {
+      "file_name": "test_block_physics_system.cpp",
+      "path": "CPP/game/tests/unit/test_block_physics_system.cpp",
+      "sha256": "7362b3eb43d7ca702a8a851e226910b3c3a888687df5cfed4c7d1d94c7491a9a"
+    },
+    {
+      "file_name": "test_block_spawn_system.cpp",
+      "path": "CPP/game/tests/unit/test_block_spawn_system.cpp",
+      "sha256": "ac842cf6db92ccb098f08c3cf57b7cc9ff4b054ea663d530ee675f1947dd3f94"
+    },
+    {
+      "file_name": "test_block_spawn_update.cpp",
+      "path": "CPP/game/tests/unit/test_block_spawn_update.cpp",
+      "sha256": "ec6ad85332521bc4677740eeb8ffc6cffe582f9caff8ca70ab4be912473cd6fd"
+    },
+    {
+      "file_name": "test_board_shuffle_system.cpp",
+      "path": "CPP/game/tests/unit/test_board_shuffle_system.cpp",
+      "sha256": "90a07980cfdfa170263acc069a0072d8533f4b3ebdb3649012bc2f9406dff432"
+    },
+    {
+      "file_name": "test_board_update_system.cpp",
+      "path": "CPP/game/tests/unit/test_board_update_system.cpp",
+      "sha256": "4a7fbe82872914fed9de36a48f02002a76a769b72314be6c39eab170b123318b"
+    },
+    {
+      "file_name": "test_cli_parser.cpp",
+      "path": "CPP/game/tests/unit/test_cli_parser.cpp",
+      "sha256": "7599ef8925921a1ebd22b04c52e2ae7cf5b151ee08da847a749f56ffde658497"
+    },
+    {
+      "file_name": "test_debug_state.cpp",
+      "path": "CPP/game/tests/unit/test_debug_state.cpp",
+      "sha256": "df41b7fdb30848ed6e52d6687306912d98449064e7a34c2c033243bf666d4134"
+    },
+    {
+      "file_name": "test_game_state_system.cpp",
+      "path": "CPP/game/tests/unit/test_game_state_system.cpp",
+      "sha256": "9b47b96ddf0915c76cccdb8291b7cab4f6fb42ee939bf50315ed5f8175514c11"
+    },
+    {
+      "file_name": "test_grid_render_system.cpp",
+      "path": "CPP/game/tests/unit/test_grid_render_system.cpp",
+      "sha256": "99d1fc73b3d67895b11e909465758ecff2aeef7f5f6a45bbe4aa5fd4fdc5f09b"
+    },
+    {
+      "file_name": "test_hud_update_system.cpp",
+      "path": "CPP/game/tests/unit/test_hud_update_system.cpp",
+      "sha256": "cc9fd53fdf92b74b2c6d3655ed128bc3a184abac82be8e947e0111fe5c222901"
+    },
+    {
+      "file_name": "test_match3_input_system.cpp",
+      "path": "CPP/game/tests/unit/test_match3_input_system.cpp",
+      "sha256": "634062806ae70ac5514c5ad2549e1625691d4bb8961d4c14d1c00958292aa0d8"
+    },
+    {
+      "file_name": "test_match_detection_system.cpp",
+      "path": "CPP/game/tests/unit/test_match_detection_system.cpp",
+      "sha256": "8bb17292a2865d49905d8bce726f064cdc12820cb083189766407c32a4ecb747"
+    },
+    {
+      "file_name": "test_match_highlight_system.cpp",
+      "path": "CPP/game/tests/unit/test_match_highlight_system.cpp",
+      "sha256": "e77ece79251bdb2af865a24c6dee9906b3c1ab0c2566898d0a33cad28d334aca"
+    },
+    {
+      "file_name": "test_scoring.cpp",
+      "path": "CPP/game/tests/unit/test_scoring.cpp",
+      "sha256": "73aaebef7697db05ef5d6d1473e5834bf467546dc10b24b83b439fb522fe71c9"
+    },
+    {
+      "file_name": "compileGame.py",
+      "path": "compileGame.py",
+      "sha256": "e6cfaa0bad4803887d97aebc1b1ff1e7196c70a0e6180346e860bb3ecf59c13f"
+    },
+    {
+      "file_name": "run.py",
+      "path": "run.py",
+      "sha256": "5120b5be515232ee295a0b3e350ca5c0f12507cd5f43f3d9bf6f4e5417005eec"
+    },
+    {
+      "file_name": "runEngineTests.py",
+      "path": "runEngineTests.py",
+      "sha256": "b9932bae71b1c8f0b7156fbc71a88fc0ad1a7e23c62a9615c2d18662a1ce49c6"
+    },
+    {
+      "file_name": "runGame.py",
+      "path": "runGame.py",
+      "sha256": "295b2a4696c8f8c223973df52379cefca42db94dd6415b0ff8f780a9e2ebc34b"
+    },
+    {
+      "file_name": "runGameTests.py",
+      "path": "runGameTests.py",
+      "sha256": "1cc398cb60aa583f5d6664a4aab051388a5a6a45bde491bddfdf09e215fe9add"
+    },
+    {
+      "file_name": "runTests.py",
+      "path": "runTests.py",
+      "sha256": "6c8e6ce394636fc74968af86c0db99781cf72d07904d4a9e14ada8db7149c232"
+    },
+    {
+      "file_name": "runTestsAll.py",
+      "path": "runTestsAll.py",
+      "sha256": "ef31ecefcf664ae657cbb531c4dfac02705b5f4ad6cf26ad6804b998210d5023"
+    },
+    {
+      "file_name": "test_workbook_bug_conditions.py",
+      "path": "tests/test_workbook_bug_conditions.py",
+      "sha256": "7cbcb972462b32e4d264406aa93ca68070366bd6f64ebec4fa433b946795eb43"
+    },
+    {
+      "file_name": "test_workbook_preservation.py",
+      "path": "tests/test_workbook_preservation.py",
+      "sha256": "b616d03308fc7213688820c4cedfeb2754a69b2e7b08d77135fe20df0833ef8a"
+    }
+  ]
+}

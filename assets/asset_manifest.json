@@ -1,0 +1,13 @@
+{
+  "output_directory": "images",
+  "model": "openai/gpt-5-image",
+  "images": [],
+  "programmatic": [
+    {
+      "filename": "checkerboard.png",
+      "width": 512,
+      "height": 512,
+      "description": "Magenta and black checkerboard pattern (missing texture fallback). Generated programmatically, no API call needed."
+    }
+  ]
+}

@@ -1,0 +1,1367 @@
+/**
+ * Class-080: Gem Crush — Multi-Frame Animation Shell
+ *
+ * A complete Match-3 game built on the cumulative engine. The gem match-highlight
+ * animation (matched gems wiggle, unmatched gems sit static) is driven by a Lua
+ * script — assets/scripts/gem_highlight.lua — run through the engine's ScriptSystem
+ * on a dedicated controller entity. Because the engine embeds Lua, this kind of
+ * game-tuning logic lives in a hot-editable script instead of a compiled system.
+ *
+ * World space uses a bottom-left origin: (0,0) is the bottom-left corner,
+ * positive X rightward, positive Y upward (Cartesian convention).
+ *
+ * System execution order:
+ *   InputSystem → RotationSystem → MovementSystem → WrapSystem →
+ *   CollisionSystem → LifetimeSystem → Match3InputSystem → MatchDetectionSystem →
+ *   ScriptSystem (gem_highlight.lua) → BoardShuffleSystem → BoardUpdateSystem →
+ *   GameStateSystem → destroy_marked_entities → BlockPhysicsSystem →
+ *   BlockSpawnSystem.update → AnimationStateSystem → AnimationSystem →
+ *   GridRenderSystem → CameraSystem → RenderSystem → HUDSystem → DebugHUDSystem
+ *
+ * Controls:
+ *   H                 — Toggle HUD visibility
+ *   F1                — Toggle debug pause
+ *   F2                — Single step (while paused)
+ *   F10               — Toggle debug HUD
+ *   ESC / Close       — Exit
+ *
+ * Requirements: 8.1–8.7
+ */
+
+#include <SDL3/SDL.h>
+#include <SDL3_ttf/SDL_ttf.h>
+#include <memory>
+#include <iostream>
+#include <vector>
+#include <string>
+#include <sstream>
+#include <iomanip>
+#include <unordered_map>
+#include <functional>
+#include <chrono>
+#include <ctime>
+
+#include "engine/ecs/entity_manager.hpp"
+#include "engine/ecs/component_storage.hpp"
+#include "engine/ecs/blackboard.hpp"
+#include "engine/timer.hpp"
+#include "engine/resource_manager.hpp"
+#include "engine/project_paths.hpp"
+#include "engine/ecs/systems/render_system.hpp"
+#include "engine/ecs/systems/input_system.hpp"
+#include "engine/ecs/systems/movement_system.hpp"
+#include "engine/ecs/systems/hud_system.hpp"
+#include "engine/ecs/systems/camera_system.hpp"
+#include "engine/ecs/systems/camera_control_system.hpp"
+#include "engine/ecs/systems/rotation_system.hpp"
+#include "engine/ecs/systems/collision_system.hpp"
+#include "engine/ecs/systems/brute_force_strategy.hpp"
+#include "engine/ecs/systems/wrap_system.hpp"
+#include "engine/ecs/systems/lifetime_system.hpp"
+#include "engine/ecs/destruction.hpp"
+#include "cli_parser.hpp"
+#include "script_loader.hpp"
+#include "engine/ecs/systems/screenshot_system.hpp"
+#include "debug_state.hpp"
+#include "engine/ecs/systems/debug_hud_system.hpp"
+#include "engine/lua_manager.hpp"
+#include "engine/ecs/systems/script_system.hpp"
+#include "engine/gamedata_loader.hpp"
+#include "grid_render_system.hpp"
+#include "block_spawn_system.hpp"
+#include "block_physics_system.hpp"
+#include "game/match_detection_system.hpp"
+#include "match3_input_system.hpp"
+#include "board_update_system.hpp"
+#include "game_state_system.hpp"
+#include "level_flow.hpp"
+#include "animation_state_system.hpp"
+#include "engine/ecs/systems/animation_system.hpp"
+#include "hud_update_system.hpp"
+#include "board_shuffle_system.hpp"
+#include <fstream>
+#include <filesystem>
+#include <algorithm>
+
+// Debug infrastructure for frame dump/trace
+#include "engine/ecs/debug/json_serializer.hpp"
+#include "engine/ecs/debug/debug_types.hpp"
+
+/**
+ * Custom deleter for SDL_Window
+ * Ensures proper cleanup of SDL resources using RAII
+ */
+struct SDL_WindowDeleter {
+    void operator()(SDL_Window* window) const {
+        if (window) {
+            SDL_DestroyWindow(window);
+        }
+    }
+};
+
+/**
+ * Custom deleter for SDL_Renderer
+ * Ensures proper cleanup of SDL resources using RAII
+ */
+struct SDL_RendererDeleter {
+    void operator()(SDL_Renderer* renderer) const {
+        if (renderer) {
+            SDL_DestroyRenderer(renderer);
+        }
+    }
+};
+
+// Type aliases for smart pointers with custom deleters
+using SDL_WindowPtr = std::unique_ptr<SDL_Window, SDL_WindowDeleter>;
+using SDL_RendererPtr = std::unique_ptr<SDL_Renderer, SDL_RendererDeleter>;
+
+/**
+ * Concrete implementation of IBlackboardAccessor for the Blackboard class.
+ * Allows JSONSerializer to access blackboard values for frame dump/trace.
+ * Read-only interface — the serializer never writes to the blackboard.
+ */
+class BlackboardAccessor : public engine::debug::IBlackboardAccessor {
+public:
+    explicit BlackboardAccessor(Blackboard& blackboard) : blackboard_(blackboard) {}
+
+    engine::debug::Value get_value(const std::string& key) const override {
+        engine::debug::Value result;
+
+        // Try int
+        try {
+            int val = blackboard_.get<int>(key);
+            result.type = engine::debug::Value::Type::Int;
+            result.data = static_cast<int64_t>(val);
+            return result;
+        } catch (...) {}
+
+        // Try float
+        try {
+            float val = blackboard_.get<float>(key);
+            result.type = engine::debug::Value::Type::Float;
+            result.data = static_cast<double>(val);
+            return result;
+        } catch (...) {}
+
+        // Try double
+        try {
+            double val = blackboard_.get<double>(key);
+            result.type = engine::debug::Value::Type::Float;
+            result.data = val;
+            return result;
+        } catch (...) {}
+
+        // Try bool
+        try {
+            bool val = blackboard_.get<bool>(key);
+            result.type = engine::debug::Value::Type::Bool;
+            result.data = val;
+            return result;
+        } catch (...) {}
+
+        // Try string
+        try {
+            std::string val = blackboard_.get<std::string>(key);
+            result.type = engine::debug::Value::Type::String;
+            result.data = val;
+            return result;
+        } catch (...) {}
+
+        // Try uint64_t (for frame_count)
+        try {
+            uint64_t val = blackboard_.get<uint64_t>(key);
+            result.type = engine::debug::Value::Type::Int;
+            result.data = static_cast<int64_t>(val);
+            return result;
+        } catch (...) {}
+
+        throw std::runtime_error("Blackboard key '" + key + "' not found or unsupported type");
+    }
+
+    std::vector<std::string> get_all_keys() const override {
+        return blackboard_.get_all_keys();
+    }
+
+private:
+    Blackboard& blackboard_;
+};
+
+// --- Helper functions to reduce Value construction boilerplate ---
+inline std::unique_ptr<engine::debug::Value> make_float_value(double v) {
+    auto val = std::make_unique<engine::debug::Value>();
+    val->type = engine::debug::Value::Type::Float;
+    val->data = v;
+    return val;
+}
+inline std::unique_ptr<engine::debug::Value> make_int_value(int64_t v) {
+    auto val = std::make_unique<engine::debug::Value>();
+    val->type = engine::debug::Value::Type::Int;
+    val->data = v;
+    return val;
+}
+inline std::unique_ptr<engine::debug::Value> make_bool_value(bool v) {
+    auto val = std::make_unique<engine::debug::Value>();
+    val->type = engine::debug::Value::Type::Bool;
+    val->data = v;
+    return val;
+}
+inline std::unique_ptr<engine::debug::Value> make_string_value(const std::string& v) {
+    auto val = std::make_unique<engine::debug::Value>();
+    val->type = engine::debug::Value::Type::String;
+    val->data = v;
+    return val;
+}
+
+// --- ComponentBridge adapter: type-erased component access ---
+template<typename T>
+class ComponentBridgeAdapter : public engine::debug::IComponentBridge {
+public:
+    std::optional<std::any> get_as_any(Entity entity, ComponentStorage& cs) const override {
+        auto opt = cs.get_component<T>(entity);
+        if (!opt.has_value()) return std::nullopt;
+        return std::any(opt->get());
+    }
+    bool has(Entity entity, const ComponentStorage& cs) const override {
+        return cs.has_component<T>(entity);
+    }
+};
+
+// --- PropertyAccessor adapter: component registry ---
+class PropertyAccessorAdapter : public engine::debug::IPropertyAccessor {
+public:
+    template<typename T>
+    void register_component(const std::string& name) {
+        bridges_.push_back({name, std::make_unique<ComponentBridgeAdapter<T>>()});
+    }
+    std::vector<std::pair<std::string, const engine::debug::IComponentBridge*>>
+    registered_components() const override {
+        std::vector<std::pair<std::string, const engine::debug::IComponentBridge*>> result;
+        for (const auto& [name, bridge] : bridges_) {
+            result.push_back({name, bridge.get()});
+        }
+        std::sort(result.begin(), result.end(),
+                  [](const auto& a, const auto& b) { return a.first < b.first; });
+        return result;
+    }
+private:
+    std::vector<std::pair<std::string, std::unique_ptr<engine::debug::IComponentBridge>>> bridges_;
+};
+
+// --- EntityMapper adapter ---
+class EntityMapperAdapter : public engine::debug::IEntityMapper {
+public:
+    void map(int logical_id, Entity actual_id) {
+        mapping_[logical_id] = actual_id;
+    }
+    std::vector<int> get_logical_ids() const override {
+        std::vector<int> ids;
+        for (const auto& [lid, _] : mapping_) ids.push_back(lid);
+        return ids;
+    }
+    Entity get_actual_id(int logical_id) const override {
+        return mapping_.at(logical_id);
+    }
+private:
+    std::unordered_map<int, Entity> mapping_;
+};
+
+// --- TypeIntrospector adapter: type metadata and value conversion ---
+class TypeIntrospectorAdapter : public engine::debug::ITypeIntrospector {
+public:
+    using ValueConverter = std::function<engine::debug::Value(const std::any&)>;
+
+    void register_struct(const std::string& name,
+                         std::vector<engine::debug::FieldInfo> fields,
+                         ValueConverter converter) {
+        engine::debug::TypeInfo info;
+        info.name = name;
+        info.kind = engine::debug::TypeInfo::Kind::Struct;
+        info.fields = std::move(fields);
+        types_[name] = std::move(info);
+        converters_[name] = std::move(converter);
+    }
+
+    bool has_type(const std::string& type_name) const override {
+        return types_.count(type_name) > 0;
+    }
+    const engine::debug::TypeInfo& get_type(const std::string& type_name) const override {
+        return types_.at(type_name);
+    }
+    engine::debug::Value cpp_to_value(const std::any& cpp_value,
+                                       const std::string& type_name) const override {
+        return converters_.at(type_name)(cpp_value);
+    }
+private:
+    std::unordered_map<std::string, engine::debug::TypeInfo> types_;
+    std::unordered_map<std::string, ValueConverter> converters_;
+};
+
+// --- Local timestamp helper (replaces JSONSerializer::current_timestamp() which is private) ---
+static std::string current_timestamp() {
+    auto now = std::chrono::system_clock::now();
+    auto time_t_now = std::chrono::system_clock::to_time_t(now);
+    std::tm tm_buf{};
+#ifdef _WIN32
+    localtime_s(&tm_buf, &time_t_now);
+#else
+    localtime_r(&time_t_now, &tm_buf);
+#endif
+    char buf[32];
+    std::strftime(buf, sizeof(buf), "%Y-%m-%dT%H-%M-%S", &tm_buf);
+    return std::string(buf);
+}
+
+int main(int argc, char* argv[]) {
+    // Parse command-line debug options before any SDL initialization
+    auto opts = parse_command_line(argc, argv);
+    if (opts.help_requested) return 0;
+    if (opts.parse_error) return 1;
+
+    // Load script file if specified (overrides all other options)
+    if (!opts.script_file.empty()) {
+        std::string script_path = opts.script_file;
+        opts = load_script(script_path);
+        opts.script_file = script_path;
+    }
+
+    // Initialize SDL3 video subsystem
+    if (!SDL_Init(SDL_INIT_VIDEO)) {
+        std::cerr << "Failed to initialize SDL: " << SDL_GetError() << std::endl;
+        return 1;
+    }
+
+    // Initialize SDL3_ttf for font rendering (required by HUDSystem)
+    if (!TTF_Init()) {
+        std::cerr << "Failed to initialize SDL_ttf: " << SDL_GetError() << std::endl;
+        SDL_Quit();
+        return 1;
+    }
+
+    // Create window (800x600)
+    SDL_WindowPtr window(
+        SDL_CreateWindow(
+            "Potion Witch",
+            800, 600,
+            SDL_WINDOW_RESIZABLE
+        )
+    );
+
+    if (!window) {
+        std::cerr << "Failed to create window: " << SDL_GetError() << std::endl;
+        SDL_Quit();
+        return 1;
+    }
+
+    // Create renderer with hardware acceleration
+    SDL_RendererPtr renderer(
+        SDL_CreateRenderer(window.get(), nullptr)
+    );
+
+    if (!renderer) {
+        std::cerr << "Failed to create renderer: " << SDL_GetError() << std::endl;
+        SDL_Quit();
+        return 1;
+    }
+
+    // === ECS Setup ===
+
+    EntityManager entity_manager;
+    ComponentStorage component_storage;
+    Blackboard blackboard;
+
+    // Initialize Blackboard with game state
+    blackboard.set("hud_visible", true);
+
+    // Grid systems (declared before initial_spawn which needs block_spawn_system)
+    GridRenderSystem grid_render_system;
+    BlockSpawnSystem block_spawn_system;
+    BlockPhysicsSystem block_physics_system;
+    MatchDetectionSystem match_detection_system;
+    Match3InputSystem match3_input_system;
+    BoardUpdateSystem board_update_system;
+    GameStateSystem game_state_system;
+    AnimationStateSystem animation_state_system;
+    AnimationSystem animation_system;
+    HudUpdateSystem hud_update_system;
+    BoardShuffleSystem board_shuffle_system;
+
+    // Load entities from GameData.json
+    std::string gamedata_path = project_paths::assets_dir() + "/GameData.json";
+    load_game_data(gamedata_path, entity_manager, component_storage, blackboard);
+
+    // --seed: board RNG + fixed timestep (must be set before initial_spawn)
+    if (opts.seed.has_value()) {
+        blackboard.set<int>("game.random_seed",
+                            static_cast<int>(opts.seed.value()));
+    }
+
+    // Spawn initial grid of gem entities
+    block_spawn_system.initial_spawn(entity_manager, component_storage, blackboard);
+
+    // Gem-highlight controller: a single scripted entity whose Lua on_update
+    // (assets/scripts/gem_highlight.lua) drives the match-highlight animation for
+    // every gem. ScriptSystem runs this each frame, just after MatchDetectionSystem.
+    Entity highlight_controller = entity_manager.create_entity();
+    component_storage.add_component<Script>(
+        highlight_controller, Script{"scripts/gem_highlight.lua", false});
+
+    // Initialize game score
+    blackboard.set<int>("game.score", 0);
+
+    // Initialize level 1 game state
+    game_state_system.init_level(1, blackboard);
+
+    // Create ResourceManager (loads textures/fonts from assets directory).
+    // Held by unique_ptr so it can be destroyed explicitly at shutdown
+    // BEFORE TTF_Quit()/SDL_Quit() — its destructor calls SDL_DestroyTexture and
+    // TTF_CloseFont, which must run while SDL/TTF are still initialized.
+    auto resource_manager_ptr =
+        std::make_unique<ResourceManager>(renderer.get(), project_paths::assets_dir());
+    ResourceManager& resource_manager = *resource_manager_ptr;
+
+    // Create Timer with target FPS (CLI override or default 60)
+    Timer timer(opts.fps > 0 ? static_cast<double>(opts.fps) : 60.0);
+    if (opts.seed.has_value()) {
+        timer.set_deterministic(true);
+    }
+    timer.update_blackboard(blackboard);
+
+    // Create engine systems
+    InputSystem input_system;
+    MovementSystem movement_system;
+    RenderSystem render_system(renderer.get(), resource_manager);
+    render_system.set_background_texture("");
+    CameraSystem camera_system;
+    CameraControlSystem camera_control_system;
+    HUDSystem hud_system(renderer.get(), resource_manager, 800, 600);
+
+    // Create engine simulation systems
+    RotationSystem rotation_system;
+    BruteForceStrategy brute_force_strategy;
+    CollisionSystem collision_system(brute_force_strategy);
+    WrapSystem wrap_system;
+    LifetimeSystem lifetime_system;
+
+    // Lua scripting
+    LuaManager lua_manager;
+    ScriptSystem script_system(lua_manager);
+
+    // Debug state
+    bool debug_paused = false;
+    bool debug_hud_visible = false;
+    bool step_requested = false;
+
+    // Interactive dump/trace capture (J/T keys). One-shot: set when the key is
+    // pressed or injected, folded into is_dump_frame/is_trace_frame, then cleared
+    // after the step completes (alongside step_requested).
+    bool force_dump_this_step = false;   // J: dump this frame (before -> advance -> after)
+    bool force_trace_this_step = false;  // T: full per-system trace of this frame
+
+    // Apply --paused CLI option
+    if (opts.paused) {
+        debug_paused = true;
+        debug_hud_visible = true;
+    }
+
+    // Create log directory for this run
+    std::string log_dir = create_log_directory(opts.clear_logs);
+    std::cout << "Log directory: " << log_dir << std::endl;
+
+    // Create screenshot system
+    ScreenshotSystem screenshot_system(renderer.get(), log_dir);
+
+    // Edge detection state
+    bool f1_was_pressed = false;
+    bool f2_was_pressed = false;
+    bool f10_was_pressed = false;
+    bool j_was_pressed = false;
+    bool t_was_pressed = false;
+
+    // Key injection state: track whether arrow keys were injected last frame
+    bool injected_arrow_last_frame = false;
+
+    // Create DebugHUDSystem (overlay alpha from GameData.json via Blackboard)
+    uint8_t debug_overlay_alpha = static_cast<uint8_t>(
+        blackboard.get_or<int>("debug.overlay_alpha", 128));
+    DebugHUDSystem debug_hud_system(renderer.get(), resource_manager, 800, 600,
+                                    debug_overlay_alpha);
+
+    // === Debug infrastructure for frame dump/trace ===
+    std::unique_ptr<PropertyAccessorAdapter> prop_accessor;
+    std::unique_ptr<TypeIntrospectorAdapter> introspector;
+    std::unique_ptr<EntityMapperAdapter> ent_mapper;
+    std::unique_ptr<BlackboardAccessor> bb_accessor;
+    std::unique_ptr<engine::debug::JSONSerializer> json_serializer;
+
+    bool dump_trace_enabled = !opts.dump_frames.empty() || !opts.trace_frames.empty();
+
+    // The serializer is needed for frame-number-driven --dump/--trace AND for the
+    // interactive J/T keys. dump_trace_enabled keeps its meaning: it gates ONLY the
+    // frame-number auto-dump matching below. The debug stack is built whenever either
+    // is in play. (J/T serialize nothing until pressed.)
+    bool serializer_needed = dump_trace_enabled || opts.debug_keys;
+
+    if (serializer_needed) {
+        prop_accessor = std::make_unique<PropertyAccessorAdapter>();
+        introspector = std::make_unique<TypeIntrospectorAdapter>();
+        ent_mapper = std::make_unique<EntityMapperAdapter>();
+
+        // Register component types with adapter classes
+        prop_accessor->register_component<Position>("Position");
+        introspector->register_struct("Position",
+            {{"x", "float"}, {"y", "float"}},
+            [](const std::any& v) -> engine::debug::Value {
+                const auto& p = std::any_cast<const Position&>(v);
+                engine::debug::Value val;
+                val.type = engine::debug::Value::Type::Object;
+                std::unordered_map<std::string, std::unique_ptr<engine::debug::Value>> obj;
+                obj["x"] = make_float_value(static_cast<double>(p.x));
+                obj["y"] = make_float_value(static_cast<double>(p.y));
+                val.data = std::move(obj);
+                return val;
+            });
+
+        prop_accessor->register_component<Size>("Size");
+        introspector->register_struct("Size",
+            {{"height", "float"}, {"width", "float"}},
+            [](const std::any& v) -> engine::debug::Value {
+                const auto& s = std::any_cast<const Size&>(v);
+                engine::debug::Value val;
+                val.type = engine::debug::Value::Type::Object;
+                std::unordered_map<std::string, std::unique_ptr<engine::debug::Value>> obj;
+                obj["width"] = make_float_value(static_cast<double>(s.width));
+                obj["height"] = make_float_value(static_cast<double>(s.height));
+                val.data = std::move(obj);
+                return val;
+            });
+
+        prop_accessor->register_component<Color>("Color");
+        introspector->register_struct("Color",
+            {{"a", "uint8_t"}, {"b", "uint8_t"}, {"g", "uint8_t"}, {"r", "uint8_t"}},
+            [](const std::any& v) -> engine::debug::Value {
+                const auto& c = std::any_cast<const Color&>(v);
+                engine::debug::Value val;
+                val.type = engine::debug::Value::Type::Object;
+                std::unordered_map<std::string, std::unique_ptr<engine::debug::Value>> obj;
+                obj["r"] = make_int_value(static_cast<int64_t>(c.r));
+                obj["g"] = make_int_value(static_cast<int64_t>(c.g));
+                obj["b"] = make_int_value(static_cast<int64_t>(c.b));
+                obj["a"] = make_int_value(static_cast<int64_t>(c.a));
+                val.data = std::move(obj);
+                return val;
+            });
+
+        prop_accessor->register_component<Velocity>("Velocity");
+        introspector->register_struct("Velocity",
+            {{"dx", "float"}, {"dy", "float"}},
+            [](const std::any& v) -> engine::debug::Value {
+                const auto& vel = std::any_cast<const Velocity&>(v);
+                engine::debug::Value val;
+                val.type = engine::debug::Value::Type::Object;
+                std::unordered_map<std::string, std::unique_ptr<engine::debug::Value>> obj;
+                obj["dx"] = make_float_value(static_cast<double>(vel.dx));
+                obj["dy"] = make_float_value(static_cast<double>(vel.dy));
+                val.data = std::move(obj);
+                return val;
+            });
+
+        prop_accessor->register_component<Input>("Input");
+        introspector->register_struct("Input",
+            {{"down", "bool"}, {"fire", "bool"}, {"left", "bool"}, {"right", "bool"}, {"up", "bool"}},
+            [](const std::any& v) -> engine::debug::Value {
+                const auto& inp = std::any_cast<const Input&>(v);
+                engine::debug::Value val;
+                val.type = engine::debug::Value::Type::Object;
+                std::unordered_map<std::string, std::unique_ptr<engine::debug::Value>> obj;
+                obj["up"] = make_bool_value(inp.up);
+                obj["down"] = make_bool_value(inp.down);
+                obj["left"] = make_bool_value(inp.left);
+                obj["right"] = make_bool_value(inp.right);
+                obj["fire"] = make_bool_value(inp.fire);
+                val.data = std::move(obj);
+                return val;
+            });
+
+        prop_accessor->register_component<Images>("Images");
+        introspector->register_struct("Images",
+            {{"active_index", "uint32_t"}, {"filenames", "vector<std::string>"}},
+            [](const std::any& v) -> engine::debug::Value {
+                const auto& img = std::any_cast<const Images&>(v);
+                engine::debug::Value val;
+                val.type = engine::debug::Value::Type::Object;
+                std::unordered_map<std::string, std::unique_ptr<engine::debug::Value>> obj;
+                obj["active_index"] = make_int_value(static_cast<int64_t>(img.active_index));
+                // filenames as array of strings
+                std::vector<std::unique_ptr<engine::debug::Value>> arr;
+                for (const auto& fn : img.filenames) {
+                    arr.push_back(make_string_value(fn));
+                }
+                auto arr_val = std::make_unique<engine::debug::Value>();
+                arr_val->type = engine::debug::Value::Type::Array;
+                arr_val->data = std::move(arr);
+                obj["filenames"] = std::move(arr_val);
+                val.data = std::move(obj);
+                return val;
+            });
+
+        prop_accessor->register_component<ScreenPosition>("ScreenPosition");
+        introspector->register_struct("ScreenPosition",
+            {{"x", "float"}, {"y", "float"}},
+            [](const std::any& v) -> engine::debug::Value {
+                const auto& sp = std::any_cast<const ScreenPosition&>(v);
+                engine::debug::Value val;
+                val.type = engine::debug::Value::Type::Object;
+                std::unordered_map<std::string, std::unique_ptr<engine::debug::Value>> obj;
+                obj["x"] = make_float_value(static_cast<double>(sp.x));
+                obj["y"] = make_float_value(static_cast<double>(sp.y));
+                val.data = std::move(obj);
+                return val;
+            });
+
+        prop_accessor->register_component<Rotation>("Rotation");
+        introspector->register_struct("Rotation",
+            {{"angle", "float"}, {"angular_velocity", "float"}},
+            [](const std::any& v) -> engine::debug::Value {
+                const auto& r = std::any_cast<const Rotation&>(v);
+                engine::debug::Value val;
+                val.type = engine::debug::Value::Type::Object;
+                std::unordered_map<std::string, std::unique_ptr<engine::debug::Value>> obj;
+                obj["angle"] = make_float_value(static_cast<double>(r.angle));
+                obj["angular_velocity"] = make_float_value(static_cast<double>(r.angular_velocity));
+                val.data = std::move(obj);
+                return val;
+            });
+
+        prop_accessor->register_component<WrapAround>("WrapAround");
+        introspector->register_struct("WrapAround",
+            {},
+            [](const std::any& /*v*/) -> engine::debug::Value {
+                engine::debug::Value val;
+                val.type = engine::debug::Value::Type::Object;
+                std::unordered_map<std::string, std::unique_ptr<engine::debug::Value>> obj;
+                val.data = std::move(obj);
+                return val;
+            });
+
+        // Game-specific components for Gem Crush debugging
+        prop_accessor->register_component<GridPosition>("GridPosition");
+        introspector->register_struct("GridPosition",
+            {{"col", "int"}, {"row", "int"}, {"visual_row", "float"}},
+            [](const std::any& v) -> engine::debug::Value {
+                const auto& gp = std::any_cast<const GridPosition&>(v);
+                engine::debug::Value val;
+                val.type = engine::debug::Value::Type::Object;
+                std::unordered_map<std::string, std::unique_ptr<engine::debug::Value>> obj;
+                obj["col"] = make_int_value(static_cast<int64_t>(gp.col));
+                obj["row"] = make_int_value(static_cast<int64_t>(gp.row));
+                obj["visual_row"] = make_float_value(static_cast<double>(gp.visual_row));
+                val.data = std::move(obj);
+                return val;
+            });
+
+        prop_accessor->register_component<BlockType>("BlockType");
+        introspector->register_struct("BlockType",
+            {{"color_index", "int"}, {"gem_color", "string"}, {"is_selected", "bool"}},
+            [](const std::any& v) -> engine::debug::Value {
+                const auto& bt = std::any_cast<const BlockType&>(v);
+                engine::debug::Value val;
+                val.type = engine::debug::Value::Type::Object;
+                std::unordered_map<std::string, std::unique_ptr<engine::debug::Value>> obj;
+                obj["gem_color"] = make_string_value(bt.gem_color);
+                obj["color_index"] = make_int_value(static_cast<int64_t>(bt.color_index));
+                obj["is_selected"] = make_bool_value(bt.is_selected);
+                val.data = std::move(obj);
+                return val;
+            });
+
+        prop_accessor->register_component<Falling>("Falling");
+        introspector->register_struct("Falling",
+            {{"speed", "float"}, {"target_row", "int"}},
+            [](const std::any& v) -> engine::debug::Value {
+                const auto& f = std::any_cast<const Falling&>(v);
+                engine::debug::Value val;
+                val.type = engine::debug::Value::Type::Object;
+                std::unordered_map<std::string, std::unique_ptr<engine::debug::Value>> obj;
+                obj["target_row"] = make_int_value(static_cast<int64_t>(f.target_row));
+                obj["speed"] = make_float_value(static_cast<double>(f.speed));
+                val.data = std::move(obj);
+                return val;
+            });
+
+        prop_accessor->register_component<Matched>("Matched");
+        introspector->register_struct("Matched",
+            {},
+            [](const std::any& /*v*/) -> engine::debug::Value {
+                engine::debug::Value val;
+                val.type = engine::debug::Value::Type::Object;
+                std::unordered_map<std::string, std::unique_ptr<engine::debug::Value>> obj;
+                val.data = std::move(obj);
+                return val;
+            });
+
+        prop_accessor->register_component<Animation>("Animation");
+        introspector->register_struct("Animation",
+            {{"current_frame", "int"}, {"start_frame", "int"}, {"frame_count", "int"},
+             {"frame_duration", "float"},
+             {"elapsed", "float"}, {"looping", "bool"}, {"playing", "bool"},
+             {"finished", "bool"}},
+            [](const std::any& v) -> engine::debug::Value {
+                const auto& a = std::any_cast<const Animation&>(v);
+                engine::debug::Value val;
+                val.type = engine::debug::Value::Type::Object;
+                std::unordered_map<std::string, std::unique_ptr<engine::debug::Value>> obj;
+                obj["current_frame"] = make_int_value(static_cast<int64_t>(a.current_frame));
+                obj["start_frame"] = make_int_value(static_cast<int64_t>(a.start_frame));
+                obj["frame_count"] = make_int_value(static_cast<int64_t>(a.frame_count));
+                obj["frame_duration"] = make_float_value(static_cast<double>(a.frame_duration));
+                obj["elapsed"] = make_float_value(static_cast<double>(a.elapsed));
+                obj["looping"] = make_bool_value(a.looping);
+                obj["playing"] = make_bool_value(a.playing);
+                obj["finished"] = make_bool_value(a.finished);
+                val.data = std::move(obj);
+                return val;
+            });
+
+        prop_accessor->register_component<SpriteSheet>("SpriteSheet");
+        introspector->register_struct("SpriteSheet",
+            {{"atlas_filename", "string"}, {"frame_width", "int"}, {"frame_height", "int"},
+             {"columns", "int"}, {"total_frames", "int"}, {"current_frame", "int"}},
+            [](const std::any& v) -> engine::debug::Value {
+                const auto& ss = std::any_cast<const SpriteSheet&>(v);
+                engine::debug::Value val;
+                val.type = engine::debug::Value::Type::Object;
+                std::unordered_map<std::string, std::unique_ptr<engine::debug::Value>> obj;
+                obj["atlas_filename"] = make_string_value(ss.atlas_filename);
+                obj["frame_width"] = make_int_value(static_cast<int64_t>(ss.frame_width));
+                obj["frame_height"] = make_int_value(static_cast<int64_t>(ss.frame_height));
+                obj["columns"] = make_int_value(static_cast<int64_t>(ss.columns));
+                obj["total_frames"] = make_int_value(static_cast<int64_t>(ss.total_frames));
+                obj["current_frame"] = make_int_value(static_cast<int64_t>(ss.current_frame));
+                val.data = std::move(obj);
+                return val;
+            });
+
+        // Create BlackboardAccessor and JSONSerializer
+        bb_accessor = std::make_unique<BlackboardAccessor>(blackboard);
+        json_serializer = std::make_unique<engine::debug::JSONSerializer>(
+            *prop_accessor, *introspector, *ent_mapper, bb_accessor.get());
+
+        // Populate entity mapper from blackboard entity.id.* keys (dynamic mapping)
+        {
+            int logical = 0;
+            auto all_keys = blackboard.get_all_keys();
+            std::sort(all_keys.begin(), all_keys.end());
+            for (const auto& key : all_keys) {
+                if (key.rfind("entity.id.", 0) == 0) {
+                    try {
+                        Entity actual = blackboard.get<Entity>(key);
+                        ent_mapper->map(logical, actual);
+                        ++logical;
+                    } catch (...) {}
+                }
+            }
+        }
+    }
+
+    std::cout << "Gem Crush initialized:" << std::endl;
+    std::cout << "  Active entities: " << entity_manager.active_count() << std::endl;
+    std::cout << "  Target FPS: " << (opts.fps > 0 ? opts.fps : 60) << std::endl;
+    std::cout << "  Window: 800x600" << std::endl;
+    std::cout << "  Coordinate system: World space (0,0 = bottom-left), Y up" << std::endl;
+    std::cout << std::endl;
+    std::cout << "Controls:" << std::endl;
+    std::cout << "  H                 - Toggle HUD visibility" << std::endl;
+    std::cout << "  F1                - Toggle debug pause" << std::endl;
+    std::cout << "  F2                - Single step (while paused)" << std::endl;
+    std::cout << "  J                 - Dump this frame (before/after)" << std::endl;
+    std::cout << "  T                 - Trace this frame (per-system)" << std::endl;
+    std::cout << "  F10               - Toggle debug HUD" << std::endl;
+    std::cout << "  ESC / Close       - Exit" << std::endl;
+
+    // --- Debug capture helpers (shared by J dump and T trace) ---
+    // render_scene draws the full frame to the back buffer (camera + gem board
+    // + world border + HUD). Used by the normal end-of-frame render AND the
+    // before/after screen captures, so a capture is always pixel-identical to
+    // what the frame would display — they never diverge.
+    auto render_scene = [&]() {
+        camera_system.update(component_storage, blackboard);
+        render_system.clear_background();
+        render_system.render(component_storage, blackboard);
+        render_system.draw_world_border(blackboard);
+        hud_system.render(component_storage, blackboard);
+        debug_hud_system.render(debug_hud_visible, debug_paused, timer.get_frame_count(),
+                                blackboard, entity_manager.active_count());
+    };
+    // capture_bmp reads the current back buffer and writes a BMP to `path`.
+    // The caller must render_scene() first so the buffer holds the intended frame.
+    auto capture_bmp = [&](const std::string& path) {
+        SDL_Surface* surface = SDL_RenderReadPixels(renderer.get(), nullptr);
+        if (!surface) {
+            std::cerr << "[Screenshot] SDL_RenderReadPixels failed: "
+                      << SDL_GetError() << std::endl;
+            return;
+        }
+        if (!SDL_SaveBMP(surface, path.c_str())) {
+            std::cerr << "[Screenshot] SDL_SaveBMP failed: " << SDL_GetError() << std::endl;
+        } else {
+            std::cout << "  [Screenshot] " << path << std::endl;
+        }
+        SDL_DestroySurface(surface);
+    };
+
+    // === Main Loop ===
+
+    bool running = true;
+
+    while (running) {
+        // 1. Start frame timing
+        timer.start_frame();
+
+        // 2. Process input events and update Input components
+        input_system.process_events(component_storage, running, blackboard);
+
+        // 3. H key toggle for HUD visibility (edge detection via keyboard state)
+        {
+            const bool* keys = SDL_GetKeyboardState(nullptr);
+            static bool h_was_pressed = false;
+            bool h_is_pressed = keys[SDL_SCANCODE_H];
+            if (h_is_pressed && !h_was_pressed) {
+                bool hud_visible = blackboard.get_or<bool>("hud_visible", true);
+                blackboard.set("hud_visible", !hud_visible);
+            }
+            h_was_pressed = h_is_pressed;
+        }
+
+        // Debug key processing (edge detection via keyboard state)
+        {
+            const bool* keys = SDL_GetKeyboardState(nullptr);
+            bool f1_is_pressed = keys[SDL_SCANCODE_F1];
+            bool f2_is_pressed = keys[SDL_SCANCODE_F2];
+            bool f10_is_pressed = keys[SDL_SCANCODE_F10];
+
+            // F1: toggle pause
+            if (should_toggle(f1_was_pressed, f1_is_pressed)) {
+                apply_pause_toggle(debug_paused, debug_hud_visible);
+            }
+
+            // F10: toggle debug HUD visibility
+            if (should_toggle(f10_was_pressed, f10_is_pressed)) {
+                debug_hud_visible = !debug_hud_visible;
+            }
+
+            // F2: single step (only when paused)
+            if (should_step(debug_paused, f2_was_pressed, f2_is_pressed)) {
+                step_requested = true;
+            }
+
+            // J: dump this frame, T: trace this frame (interactive, one-shot).
+            // Arms the capture and, when paused, forces exactly one frame to advance.
+            // Guarded by json_serializer so J/T are no-ops under --no-debug-keys.
+            bool j_is_pressed = keys[SDL_SCANCODE_J];
+            bool t_is_pressed = keys[SDL_SCANCODE_T];
+            if (should_toggle(j_was_pressed, j_is_pressed) && json_serializer) {
+                force_dump_this_step = true;
+                if (debug_paused) step_requested = true;
+            }
+            if (should_toggle(t_was_pressed, t_is_pressed) && json_serializer) {
+                force_trace_this_step = true;
+                if (debug_paused) step_requested = true;
+            }
+
+            f1_was_pressed = f1_is_pressed;
+            f2_was_pressed = f2_is_pressed;
+            f10_was_pressed = f10_is_pressed;
+            j_was_pressed = j_is_pressed;
+            t_was_pressed = t_is_pressed;
+        }
+
+        // --- Key action injection from --keys CLI option ---
+        // Clear arrow key flags injected on the previous frame (single-frame press)
+        if (injected_arrow_last_frame) {
+            auto entities = component_storage.entities_with_component<Input>();
+            for (Entity e : entities) {
+                auto input_opt = component_storage.get_component<Input>(e);
+                if (input_opt.has_value()) {
+                    Input& input = input_opt->get();
+                    input.left = false;
+                    input.right = false;
+                    input.up = false;
+                    input.down = false;
+                    input.fire = false;
+                }
+            }
+            injected_arrow_last_frame = false;
+        }
+
+        // Inject synthetic key presses for the current frame
+        {
+            uint64_t current_frame = timer.get_frame_count();
+            bool arrow_injected = false;
+            for (const auto& ka : opts.keys) {
+                if (ka.frame != current_frame) continue;
+
+                // Arrow keys: set Input component flags
+                if (ka.key == "LEFT" || ka.key == "RIGHT" ||
+                    ka.key == "UP" || ka.key == "DOWN") {
+                    auto entities = component_storage.entities_with_component<Input>();
+                    for (Entity e : entities) {
+                        auto input_opt = component_storage.get_component<Input>(e);
+                        if (input_opt.has_value()) {
+                            Input& input = input_opt->get();
+                            if (ka.key == "LEFT")  input.left = true;
+                            if (ka.key == "RIGHT") input.right = true;
+                            if (ka.key == "UP")    input.up = true;
+                            if (ka.key == "DOWN")  input.down = true;
+                        }
+                    }
+                    arrow_injected = true;
+                }
+                // Debug/control keys: simulate their effect directly
+                else if (ka.key == "F1") {
+                    apply_pause_toggle(debug_paused, debug_hud_visible);
+                }
+                else if (ka.key == "F2") {
+                    if (debug_paused) {
+                        step_requested = true;
+                    }
+                }
+                else if (ka.key == "F10") {
+                    debug_hud_visible = !debug_hud_visible;
+                }
+                else if (ka.key == "H") {
+                    bool hud_visible = blackboard.get_or<bool>("hud_visible", true);
+                    blackboard.set("hud_visible", !hud_visible);
+                }
+                else if (ka.key == "J") {
+                    // Dump this frame (one-shot); advance one frame when paused.
+                    if (json_serializer) {
+                        force_dump_this_step = true;
+                        if (debug_paused) step_requested = true;
+                    }
+                }
+                else if (ka.key == "T") {
+                    // Trace this frame (one-shot); advance one frame when paused.
+                    if (json_serializer) {
+                        force_trace_this_step = true;
+                        if (debug_paused) step_requested = true;
+                    }
+                }
+                else if (ka.key == "ESC") {
+                    running = false;
+                }
+                else if (ka.key == "SPACE") {
+                    auto entities = component_storage.entities_with_component<Input>();
+                    for (Entity e : entities) {
+                        auto input_opt = component_storage.get_component<Input>(e);
+                        if (input_opt.has_value()) {
+                            input_opt->get().fire = true;
+                        }
+                    }
+                    arrow_injected = true;  // reuse the same clear mechanism
+                }
+            }
+            injected_arrow_last_frame = arrow_injected;
+        }
+
+        // --- Log real mouse clicks as --clicks tokens for test capture ---
+        if (blackboard.get_or<bool>("mouse.clicked", false)) {
+            // Get raw screen coordinates (SDL top-left origin)
+            float sx, sy;
+            SDL_GetMouseState(&sx, &sy);
+            std::cout << "[Click] Frame " << timer.get_frame_count()
+                      << " → --clicks " << timer.get_frame_count()
+                      << ":" << static_cast<int>(sx) << "," << static_cast<int>(sy)
+                      << std::endl;
+        }
+
+        // --- Mouse click injection from --clicks CLI option ---
+        {
+            uint64_t current_frame = timer.get_frame_count();
+            for (const auto& ca : opts.clicks) {
+                if (ca.frame != current_frame) continue;
+
+                // Read camera parameters from Blackboard (same as InputSystem)
+                int win_w = blackboard.get_or<int>("window_width", 800);
+                int win_h = blackboard.get_or<int>("window_height", 600);
+                float zoom = blackboard.get_or<float>("camera.zoom", 1.0f);
+                float lookat_x = blackboard.get_or<float>("camera.lookat.x", 0.0f);
+                float lookat_y = blackboard.get_or<float>("camera.lookat.y", 0.0f);
+
+                // Screen-to-world transform (same formula as InputSystem)
+                double world_x = (static_cast<double>(ca.x) - win_w / 2.0) / zoom + lookat_x;
+                double world_y = (static_cast<double>(win_h - ca.y) - win_h / 2.0) / zoom + lookat_y;
+
+                blackboard.set("mouse.clicked", true);
+                blackboard.set("mouse.x", world_x);
+                blackboard.set("mouse.y", world_y);
+            }
+        }
+
+        // --- Mouse-hover injection from --hover CLI option ---
+        // Override the polled cursor world position so cursor-overlap behaviors
+        // can be driven headlessly (no physical mouse). Mirrors --clicks injection.
+        {
+            uint64_t current_frame = timer.get_frame_count();
+            for (const auto& hv : opts.hovers) {
+                if (hv.frame == current_frame) {
+                    blackboard.set("mouse.x", static_cast<double>(hv.x));
+                    blackboard.set("mouse.y", static_cast<double>(hv.y));
+                }
+            }
+        }
+
+        // Capture step_requested before simulation clears it (for timer logic)
+        bool step_executed = step_requested;
+
+        // Determine if this frame is a dump or trace frame
+        uint64_t frame_for_dump_trace = timer.get_frame_count();
+        // Frame-number-driven matching OR an interactive J/T capture armed this frame.
+        bool is_dump_frame = (dump_trace_enabled &&
+            std::find(opts.dump_frames.begin(), opts.dump_frames.end(), frame_for_dump_trace) != opts.dump_frames.end())
+            || force_dump_this_step;
+        bool is_trace_frame = (dump_trace_enabled &&
+            std::find(opts.trace_frames.begin(), opts.trace_frames.end(), frame_for_dump_trace) != opts.trace_frames.end())
+            || force_trace_this_step;
+
+        // Refresh entity mapper before dump/trace so ALL active entities are captured
+        if ((is_dump_frame || is_trace_frame) && ent_mapper) {
+            ent_mapper = std::make_unique<EntityMapperAdapter>();
+            auto all_entities = component_storage.entities_with_component<Position>();
+            std::sort(all_entities.begin(), all_entities.end());
+            for (int i = 0; i < static_cast<int>(all_entities.size()); ++i) {
+                ent_mapper->map(i, all_entities[i]);
+            }
+            json_serializer = std::make_unique<engine::debug::JSONSerializer>(
+                *prop_accessor, *introspector, *ent_mapper, bb_accessor.get());
+        }
+
+        // Simulation systems — skipped when paused, unless stepping
+        if (!debug_paused || step_requested) {
+            // Override delta_time for step frames (deterministic)
+            if (step_requested) {
+                blackboard.set("delta_time", step_delta_time(60.0));
+            }
+
+            // --- Frame trace logic ---
+            if (is_trace_frame) {
+                // Create trace subdirectory
+                std::ostringstream trace_dir_ss;
+                trace_dir_ss << log_dir << "/trace-"
+                             << std::setw(6) << std::setfill('0') << frame_for_dump_trace;
+                std::string trace_dir = trace_dir_ss.str();
+                std::filesystem::create_directories(trace_dir);
+
+                // Write 00-before.json (state before any systems)
+                {
+                    std::string json = json_serializer->serialize_state(
+                        frame_for_dump_trace, "game", "080-gem-crush", "before", component_storage);
+                    std::ofstream out(trace_dir + "/00-before.json");
+                    out << json;
+                }
+
+                // Before screen dump: render and capture the pre-trace frame.
+                render_scene();
+                capture_bmp(trace_dir + "/00-before-screenshot.bmp");
+
+                // System names and execution lambdas (matching simulation order)
+                struct SystemStep {
+                    std::string name;
+                    std::function<void()> run;
+                };
+
+                std::vector<SystemStep> system_steps = {
+                    {"RotationSystem", [&]() {
+                        rotation_system.update(component_storage, blackboard);
+                    }},
+                    {"MovementSystem", [&]() {
+                        movement_system.update(component_storage, blackboard);
+                    }},
+                    {"WrapSystem", [&]() {
+                        wrap_system.update(component_storage, blackboard);
+                    }},
+                    {"CollisionSystem", [&]() {
+                        collision_system.update(component_storage, blackboard);
+                    }},
+                    {"LifetimeSystem", [&]() {
+                        lifetime_system.update(component_storage, blackboard);
+                    }},
+                    {"Match3InputSystem", [&]() {
+                        match3_input_system.update(component_storage, blackboard);
+                    }},
+                    {"MatchDetectionSystem", [&]() {
+                        match_detection_system.update(component_storage, blackboard);
+                    }},
+                    {"ScriptSystem", [&]() {
+                        // gem_highlight.lua — match-highlight controller (Lua)
+                        script_system.update(component_storage, entity_manager, blackboard);
+                    }},
+                    {"BoardShuffleSystem", [&]() {
+                        board_shuffle_system.update(component_storage, blackboard);
+                    }},
+                    {"BoardUpdateSystem", [&]() {
+                        board_update_system.update(component_storage, blackboard);
+                    }},
+                    {"GameStateSystem", [&]() {
+                        game_state_system.update(component_storage, blackboard);
+                        advance_level_if_complete(entity_manager, component_storage,
+                            blackboard, game_state_system, block_spawn_system);
+                    }},
+                    {"DestroyMarkedEntities", [&]() {
+                        destroy_marked_entities(entity_manager, component_storage);
+                    }},
+                    {"BlockPhysicsSystem", [&]() {
+                        block_physics_system.update(component_storage, blackboard);
+                    }},
+                    {"BlockSpawnUpdate", [&]() {
+                        block_spawn_system.update(entity_manager, component_storage, blackboard);
+                    }},
+                    {"AnimationStateSystem", [&]() {
+                        animation_state_system.update(component_storage, blackboard);
+                    }}
+                };
+
+                // Run each system individually with intermediate snapshots
+                std::vector<std::string> system_names;
+                for (size_t i = 0; i < system_steps.size(); ++i) {
+                    system_steps[i].run();
+                    system_names.push_back(system_steps[i].name);
+
+                    // Write NN-SystemName.json
+                    std::ostringstream step_filename;
+                    step_filename << trace_dir << "/"
+                                  << std::setw(2) << std::setfill('0') << (i + 1)
+                                  << "-" << system_steps[i].name << ".json";
+                    std::string json = json_serializer->serialize_state(
+                        frame_for_dump_trace, "game", "080-gem-crush",
+                        system_steps[i].name, component_storage);
+                    std::ofstream out(step_filename.str());
+                    out << json;
+                }
+
+                // After screen dump: render and capture the post-trace frame.
+                render_scene();
+                capture_bmp(trace_dir + "/zz-after-screenshot.bmp");
+
+                // Write summary.json
+                size_t total_files = system_steps.size() + 2;  // before + per-system + summary
+                std::string summary = json_serializer->serialize_trace_summary(
+                    frame_for_dump_trace, "game", "080-gem-crush",
+                    system_names, total_files,
+                    current_timestamp());
+                {
+                    std::ofstream out(trace_dir + "/summary.json");
+                    out << summary;
+                }
+
+                if (opts.verbose) {
+                    std::cout << "  [Trace] Frame " << frame_for_dump_trace
+                              << " → " << trace_dir << std::endl;
+                }
+            }
+            // --- Frame dump logic ---
+            else if (is_dump_frame) {
+                // Zero-padded six-digit frame string, matching the JSON dump names
+                // below — reused for the screenshot pair so they always agree.
+                std::ostringstream frame6_ss;
+                frame6_ss << std::setw(6) << std::setfill('0') << frame_for_dump_trace;
+                const std::string frame6 = frame6_ss.str();
+
+                // Serialize before-state
+                std::string before_json = json_serializer->serialize_state(
+                    frame_for_dump_trace, "game", "080-gem-crush", "before", component_storage);
+
+                // BEFORE executing the frame: screen dump of the pre-step frame.
+                render_scene();
+                capture_bmp(log_dir + "/" + frame6 + "-before-screenshot.bmp");
+
+                // Run all simulation systems normally
+                rotation_system.update(component_storage, blackboard);
+                movement_system.update(component_storage, blackboard);
+                wrap_system.update(component_storage, blackboard);
+                collision_system.update(component_storage, blackboard);
+                lifetime_system.update(component_storage, blackboard);
+                match3_input_system.update(component_storage, blackboard);
+                match_detection_system.update(component_storage, blackboard);
+                // gem_highlight.lua highlight controller, after MatchDetectionSystem
+                script_system.update(component_storage, entity_manager, blackboard);
+                board_shuffle_system.update(component_storage, blackboard);
+                board_update_system.update(component_storage, blackboard);
+                game_state_system.update(component_storage, blackboard);
+                advance_level_if_complete(entity_manager, component_storage,
+                    blackboard, game_state_system, block_spawn_system);
+                destroy_marked_entities(entity_manager, component_storage);
+                block_physics_system.update(component_storage, blackboard);
+                block_spawn_system.update(entity_manager, component_storage, blackboard);
+                animation_state_system.update(component_storage, blackboard);
+
+                // Serialize after-state
+                std::string after_json = json_serializer->serialize_state(
+                    frame_for_dump_trace, "game", "080-gem-crush", "after", component_storage);
+
+                // Write both files to log directory (6-digit zero-padded)
+                std::ostringstream before_path, after_path;
+                before_path << log_dir << "/"
+                            << std::setw(6) << std::setfill('0') << frame_for_dump_trace
+                            << "-before.json";
+                after_path << log_dir << "/"
+                           << std::setw(6) << std::setfill('0') << frame_for_dump_trace
+                           << "-after.json";
+                {
+                    std::ofstream out(before_path.str());
+                    out << before_json;
+                }
+                {
+                    std::ofstream out(after_path.str());
+                    out << after_json;
+                }
+
+                // AFTER executing the frame: screen dump of the post-step frame.
+                render_scene();
+                capture_bmp(log_dir + "/" + frame6 + "-after-screenshot.bmp");
+
+                if (opts.verbose) {
+                    std::cout << "  [Dump] Frame " << frame_for_dump_trace
+                              << " → " << before_path.str() << ", " << after_path.str() << std::endl;
+                }
+            }
+            // --- Normal simulation (no dump/trace) ---
+            else {
+                // 1. Apply angular velocity to angle
+                rotation_system.update(component_storage, blackboard);
+
+                // 2. Update positions based on velocity and delta_time
+                movement_system.update(component_storage, blackboard);
+
+                // 3. Wrap entities at world boundaries
+                wrap_system.update(component_storage, blackboard);
+
+                // 4. Collision detection
+                collision_system.update(component_storage, blackboard);
+
+                // 5. Decrement lifetimes, mark expired entities
+                lifetime_system.update(component_storage, blackboard);
+
+                // 6. Match3 input — convert mouse click to gem selection
+                match3_input_system.update(component_storage, blackboard);
+
+                // 7. Match detection — find connected regions of 3+ same-colored blocks
+                match_detection_system.update(component_storage, blackboard);
+
+                // 7.5. Match highlight (Lua) — gem_highlight.lua toggles matched-gem
+                //      animation via ScriptSystem. Runs here, after MatchDetectionSystem,
+                //      so it sees the current frame's Matched tags.
+                script_system.update(component_storage, entity_manager, blackboard);
+
+                // 7.6. Board shuffle — detect no-match deadlock, wiggle + reshuffle
+                board_shuffle_system.update(component_storage, blackboard);
+
+                // 9. Board update — process clicked match groups, compute score, destroy
+                board_update_system.update(component_storage, blackboard);
+
+                // 10. Game state — track moves, objectives, state transitions
+                game_state_system.update(component_storage, blackboard);
+
+                // 10.5. Advance to the next level (and respawn) when complete
+                advance_level_if_complete(entity_manager, component_storage,
+                    blackboard, game_state_system, block_spawn_system);
+
+                // 11. Destroy entities marked with DestroyRequest
+                destroy_marked_entities(entity_manager, component_storage);
+
+                // 12. Block physics — detect gaps, animate falling, land blocks
+                block_physics_system.update(component_storage, blackboard);
+
+                // 13. Spawn new gems at empty top rows
+                block_spawn_system.update(entity_manager, component_storage, blackboard);
+            }
+
+            // Clear step flag after simulation completes
+            if (step_requested) {
+                apply_step_complete(step_requested, debug_paused);
+            }
+
+            // Clear interactive capture flags — one-shot per J/T press.
+            force_dump_this_step = false;
+            force_trace_this_step = false;
+        }
+
+        // Always-run systems (camera, rendering, HUD) — execute every frame
+        // Animation state machine — update Animation params from named states (always runs)
+        animation_state_system.update(component_storage, blackboard);
+
+        // Animation frame advancement — advance current_frame based on delta_time (always runs)
+        animation_system.update(component_storage, blackboard);
+
+        // Grid-to-world position update (runs every frame, including when paused)
+        grid_render_system.update(component_storage, blackboard);
+
+        // HUD text update — format Blackboard game state into HUD entity text
+        hud_update_system.update(component_storage, blackboard);
+
+        // CameraControlSystem for debug zoom/pan (+/-, WASD)
+        camera_control_system.update(blackboard);
+
+        // Render frame (camera + scene + HUD). Shared with the debug before/after
+        // screen captures via render_scene() so the display and captures never diverge.
+        render_scene();
+
+        // Screenshot capture BEFORE present — after present, the back buffer
+        // contents are undefined (the swap chain has rotated to a new buffer)
+        // and SDL_RenderReadPixels would return stale data from a previous frame.
+        if (!opts.screenshot_frames.empty()) {
+            uint64_t cur = timer.get_frame_count();
+            if (std::find(opts.screenshot_frames.begin(),
+                          opts.screenshot_frames.end(), cur)
+                    != opts.screenshot_frames.end()) {
+                blackboard.set("screenshot_frame", cur);
+            }
+        }
+        screenshot_system.update(blackboard);
+
+        render_system.present();
+
+        // Conditional timer end-frame
+        if (!debug_paused || step_executed) {
+            timer.end_frame();
+        } else {
+            timer.end_frame_no_advance();
+        }
+        timer.update_blackboard(blackboard);
+
+        // Stop-frame check
+        if (opts.stop_frame.has_value() &&
+            timer.get_frame_count() >= opts.stop_frame.value()) {
+            running = false;
+        }
+
+        // Verbose per-frame logging
+        if (opts.verbose) {
+            std::cout << "[Frame " << timer.get_frame_count() << "] "
+                      << "dt=" << std::fixed << std::setprecision(6)
+                      << blackboard.get_or<double>("delta_time", 0.0)
+                      << " fps=" << std::fixed << std::setprecision(1)
+                      << timer.get_fps()
+                      << " paused=" << (debug_paused ? "true" : "false")
+                      << std::endl;
+        }
+    }
+
+    // Cleanup
+    std::cout << std::endl;
+    std::cout << "Shutting down..." << std::endl;
+    std::cout << "  Total frames: " << timer.get_frame_count() << std::endl;
+    std::cout << "  Final FPS: " << timer.get_fps() << std::endl;
+
+    // Destroy SDL-backed resources BEFORE quitting the subsystems so every
+    // deleter (SDL_DestroyTexture/TTF_CloseFont via ResourceManager, then
+    // SDL_DestroyRenderer/SDL_DestroyWindow via the smart pointers) runs while
+    // SDL/TTF are still initialized.
+    // Order: resource_manager → renderer → window → TTF_Quit → SDL_Quit.
+    resource_manager_ptr.reset();
+    renderer.reset();
+    window.reset();
+    TTF_Quit();
+    SDL_Quit();
+
+    return 0;
+}

@@ -1,0 +1,352 @@
+{
+  "window": {
+    "title": "Gem Crush",
+    "width": 800,
+    "height": 600
+  },
+  "world": {
+    "x": 0,
+    "y": 0,
+    "width": 800,
+    "height": 600
+  },
+  "camera": {
+    "lookat_x": 400.0,
+    "lookat_y": 300.0,
+    "zoom": 1.0
+  },
+  "grid": {
+    "rows": 8,
+    "cols": 8,
+    "cell_size": 64,
+    "offset_x": 48.0,
+    "offset_y": 48.0,
+    "gem_colors": [
+      "red",
+      "blue",
+      "green",
+      "yellow",
+      "purple",
+      "orange"
+    ]
+  },
+  "atlas": {
+    "filename": "gems_atlas.png",
+    "frame_width": 64,
+    "frame_height": 64,
+    "columns": 8
+  },
+  "scoring": {
+    "3_match": 100,
+    "4_match": 300,
+    "5_match": 900,
+    "6_match": 2700,
+    "7_match": 8100
+  },
+  "physics": {
+    "fall_speed": 8.0
+  },
+  "shuffle": {
+    "wiggle_seconds": 1.5,
+    "frame_duration": 0.03
+  },
+  "levels": {
+    "1": {
+      "name": "Getting Started",
+      "moves": 20,
+      "objectives": [
+        {
+          "type": "red",
+          "target": 10
+        },
+        {
+          "type": "blue",
+          "target": 10
+        }
+      ]
+    },
+    "2": {
+      "name": "Color Pressure",
+      "moves": 18,
+      "objectives": [
+        {
+          "type": "green",
+          "target": 12
+        },
+        {
+          "type": "yellow",
+          "target": 12
+        },
+        {
+          "type": "purple",
+          "target": 10
+        }
+      ]
+    },
+    "3": {
+      "name": "Gem Mastery",
+      "moves": 25,
+      "objectives": [
+        {
+          "type": "red",
+          "target": 18
+        },
+        {
+          "type": "blue",
+          "target": 18
+        },
+        {
+          "type": "green",
+          "target": 16
+        },
+        {
+          "type": "purple",
+          "target": 16
+        },
+        {
+          "type": "orange",
+          "target": 14
+        }
+      ]
+    }
+  },
+  "animation_definitions": {
+    "gem_red": {
+      "idle": {
+        "start_frame": 0,
+        "frame_count": 8,
+        "frame_duration": 0.0,
+        "looping": true
+      },
+      "matched": {
+        "start_frame": 0,
+        "frame_count": 8,
+        "frame_duration": 0.03,
+        "looping": true
+      },
+      "spin": {
+        "start_frame": 0,
+        "frame_count": 8,
+        "frame_duration": 0.25,
+        "looping": true
+      },
+      "drift": {
+        "start_frame": 0,
+        "frame_count": 8,
+        "frame_duration": 0.25,
+        "looping": true
+      }
+    },
+    "gem_blue": {
+      "idle": {
+        "start_frame": 8,
+        "frame_count": 8,
+        "frame_duration": 0.0,
+        "looping": true
+      },
+      "matched": {
+        "start_frame": 8,
+        "frame_count": 8,
+        "frame_duration": 0.03,
+        "looping": true
+      },
+      "drift": {
+        "start_frame": 8,
+        "frame_count": 8,
+        "frame_duration": 0.25,
+        "looping": true
+      }
+    },
+    "gem_green": {
+      "idle": {
+        "start_frame": 16,
+        "frame_count": 8,
+        "frame_duration": 0.0,
+        "looping": true
+      },
+      "matched": {
+        "start_frame": 16,
+        "frame_count": 8,
+        "frame_duration": 0.03,
+        "looping": true
+      },
+      "drift": {
+        "start_frame": 16,
+        "frame_count": 8,
+        "frame_duration": 0.25,
+        "looping": true
+      }
+    },
+    "gem_yellow": {
+      "idle": {
+        "start_frame": 24,
+        "frame_count": 8,
+        "frame_duration": 0.0,
+        "looping": true
+      },
+      "matched": {
+        "start_frame": 24,
+        "frame_count": 8,
+        "frame_duration": 0.03,
+        "looping": true
+      },
+      "drift": {
+        "start_frame": 24,
+        "frame_count": 8,
+        "frame_duration": 0.25,
+        "looping": true
+      }
+    },
+    "gem_purple": {
+      "idle": {
+        "start_frame": 32,
+        "frame_count": 8,
+        "frame_duration": 0.0,
+        "looping": true
+      },
+      "matched": {
+        "start_frame": 32,
+        "frame_count": 8,
+        "frame_duration": 0.03,
+        "looping": true
+      },
+      "drift": {
+        "start_frame": 32,
+        "frame_count": 8,
+        "frame_duration": 0.25,
+        "looping": true
+      }
+    },
+    "gem_orange": {
+      "idle": {
+        "start_frame": 40,
+        "frame_count": 8,
+        "frame_duration": 0.0,
+        "looping": true
+      },
+      "matched": {
+        "start_frame": 40,
+        "frame_count": 8,
+        "frame_duration": 0.03,
+        "looping": true
+      },
+      "drift": {
+        "start_frame": 40,
+        "frame_count": 8,
+        "frame_duration": 0.25,
+        "looping": true
+      }
+    }
+  },
+  "initial_animation_states": {
+    "gem_red": "spin",
+    "gem_blue": "idle",
+    "gem_green": "idle",
+    "gem_yellow": "idle",
+    "gem_purple": "idle",
+    "gem_orange": "idle"
+  },
+  "entities": [],
+  "hud_entities": [
+    {
+      "id": "title",
+      "components": {
+        "text": {
+          "content": "Gem Crush",
+          "font_name": "default.ttf",
+          "font_size": 32.0,
+          "color": {
+            "r": 255,
+            "g": 255,
+            "b": 255,
+            "a": 255
+          }
+        },
+        "screen_position": {
+          "x": 320.0,
+          "y": 570.0
+        }
+      }
+    },
+    {
+      "id": "hud_score",
+      "components": {
+        "text": {
+          "content": "Score: 0",
+          "font_name": "default.ttf",
+          "font_size": 20.0,
+          "color": {
+            "r": 255,
+            "g": 255,
+            "b": 255,
+            "a": 255
+          }
+        },
+        "screen_position": {
+          "x": 600.0,
+          "y": 570.0
+        }
+      }
+    },
+    {
+      "id": "hud_moves",
+      "components": {
+        "text": {
+          "content": "Moves: 20",
+          "font_name": "default.ttf",
+          "font_size": 20.0,
+          "color": {
+            "r": 255,
+            "g": 255,
+            "b": 255,
+            "a": 255
+          }
+        },
+        "screen_position": {
+          "x": 10.0,
+          "y": 570.0
+        }
+      }
+    },
+    {
+      "id": "hud_level_name",
+      "components": {
+        "text": {
+          "content": "Level 1: Getting Started",
+          "font_name": "default.ttf",
+          "font_size": 18.0,
+          "color": {
+            "r": 200,
+            "g": 200,
+            "b": 200,
+            "a": 255
+          }
+        },
+        "screen_position": {
+          "x": 270.0,
+          "y": 545.0
+        }
+      }
+    },
+    {
+      "id": "hud_game_state",
+      "components": {
+        "text": {
+          "content": "",
+          "font_name": "default.ttf",
+          "font_size": 48.0,
+          "color": {
+            "r": 255,
+            "g": 255,
+            "b": 0,
+            "a": 255
+          }
+        },
+        "screen_position": {
+          "x": 250.0,
+          "y": 310.0
+        }
+      }
+    }
+  ]
+}
