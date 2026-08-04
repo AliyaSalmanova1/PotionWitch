@@ -23,6 +23,10 @@ void RenderSystem::set_background_texture(const std::string& texture_name) {
     background_texture_name_ = texture_name;
 }
 
+void RenderSystem::set_background_color(Uint8 r, Uint8 g, Uint8 b, Uint8 a) {
+    background_color_ = {r, g, b, a};
+}
+
 void RenderSystem::clear_background() {
     if (!background_texture_name_.empty()) {
         SDL_Texture* bg = resource_manager_.load_texture(background_texture_name_);
@@ -42,8 +46,8 @@ void RenderSystem::clear_background() {
             return;
         }
     }
-    // Fallback: solid blue
-    SDL_SetRenderDrawColor(renderer_, 0, 0, 255, 255);
+    SDL_SetRenderDrawColor(renderer_, background_color_.r, background_color_.g,
+                           background_color_.b, background_color_.a);
     SDL_RenderClear(renderer_);
 }
 

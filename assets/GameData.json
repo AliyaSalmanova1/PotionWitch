@@ -1,6 +1,6 @@
 {
   "window": {
-    "title": "Gem Crush",
+    "title": "Potion Witch",
     "width": 800,
     "height": 600
   },
@@ -19,7 +19,7 @@
     "rows": 8,
     "cols": 8,
     "cell_size": 64,
-    "offset_x": 48.0,
+    "offset_x": 160.0,
     "offset_y": 48.0,
     "gem_colors": [
       "red",
@@ -252,7 +252,7 @@
       "id": "title",
       "components": {
         "text": {
-          "content": "Gem Crush",
+          "content": "Potion Witch",
           "font_name": "default.ttf",
           "font_size": 32.0,
           "color": {
@@ -269,82 +269,22 @@
       }
     },
     {
-      "id": "hud_score",
+      "id": "day_label",
       "components": {
         "text": {
-          "content": "Score: 0",
-          "font_name": "default.ttf",
-          "font_size": 20.0,
-          "color": {
-            "r": 255,
-            "g": 255,
-            "b": 255,
-            "a": 255
-          }
-        },
-        "screen_position": {
-          "x": 600.0,
-          "y": 570.0
-        }
-      }
-    },
-    {
-      "id": "hud_moves",
-      "components": {
-        "text": {
-          "content": "Moves: 20",
-          "font_name": "default.ttf",
-          "font_size": 20.0,
-          "color": {
-            "r": 255,
-            "g": 255,
-            "b": 255,
-            "a": 255
-          }
-        },
-        "screen_position": {
-          "x": 10.0,
-          "y": 570.0
-        }
-      }
-    },
-    {
-      "id": "hud_level_name",
-      "components": {
-        "text": {
-          "content": "Level 1: Getting Started",
+          "content": "Day 1 - Help both fairies",
           "font_name": "default.ttf",
           "font_size": 18.0,
           "color": {
-            "r": 200,
-            "g": 200,
-            "b": 200,
+            "r": 220,
+            "g": 210,
+            "b": 230,
             "a": 255
           }
         },
         "screen_position": {
-          "x": 270.0,
+          "x": 300.0,
           "y": 545.0
-        }
-      }
-    },
-    {
-      "id": "hud_game_state",
-      "components": {
-        "text": {
-          "content": "",
-          "font_name": "default.ttf",
-          "font_size": 48.0,
-          "color": {
-            "r": 255,
-            "g": 255,
-            "b": 0,
-            "a": 255
-          }
-        },
-        "screen_position": {
-          "x": 250.0,
-          "y": 310.0
         }
       }
     }

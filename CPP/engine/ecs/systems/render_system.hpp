@@ -60,6 +60,11 @@ public:
     void set_background_texture(const std::string& texture_name);
 
     /**
+     * Set the solid color used when there is no background texture.
+     */
+    void set_background_color(Uint8 r, Uint8 g, Uint8 b, Uint8 a = 255);
+
+    /**
      * Render all entities with Position and Size components.
      * 
      * For each entity, prefers ScreenPosition over Position for coordinates.
@@ -121,6 +126,7 @@ private:
     SDL_Renderer* renderer_;
     ResourceManager& resource_manager_;
     std::string background_texture_name_;
+    SDL_Color background_color_ {0, 0, 255, 255};
 };
 
 #endif // RENDER_SYSTEM_HPP

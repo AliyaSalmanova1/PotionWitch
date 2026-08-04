@@ -384,6 +384,7 @@ int main(int argc, char* argv[]) {
     AnimationSystem animation_system;
     HudUpdateSystem hud_update_system;
     BoardShuffleSystem board_shuffle_system;
+    const bool show_match3_board = false;
 
     // Load entities from GameData.json
     std::string gamedata_path = project_paths::assets_dir() + "/GameData.json";
@@ -395,8 +396,118 @@ int main(int argc, char* argv[]) {
                             static_cast<int>(opts.seed.value()));
     }
 
-    // Spawn initial grid of gem entities
-    block_spawn_system.initial_spawn(entity_manager, component_storage, blackboard);
+    if (show_match3_board) {
+        block_spawn_system.initial_spawn(entity_manager, component_storage, blackboard);
+    }
+
+    auto add_panel_border = [&](float x, float y, float width, float height) {
+        constexpr float border_width = 4.0f;
+        const Color border_color {190, 150, 100, 255};
+
+        auto add_border_piece = [&](float piece_x, float piece_y,
+                                    float piece_width, float piece_height) {
+            Entity border = entity_manager.create_entity();
+            component_storage.add_component<Position>(border, Position{piece_x, piece_y});
+            component_storage.add_component<Size>(border, Size{piece_width, piece_height});
+            component_storage.add_component<Color>(border, border_color);
+        };
+
+        add_border_piece(x, y, width, border_width);
+        add_border_piece(x, y + height - border_width, width, border_width);
+        add_border_piece(x, y, border_width, height);
+        add_border_piece(x + width - border_width, y, border_width, height);
+    };
+
+    add_panel_border(255.0f, 530.0f, 290.0f, 62.0f);
+    add_panel_border(25.0f, 205.0f, 510.0f, 330.0f);
+    add_panel_border(545.0f, 105.0f, 230.0f, 405.0f);
+
+    auto add_fairy = [&](const std::string& image_filename, float y) {
+        Entity fairy = entity_manager.create_entity();
+        component_storage.add_component<Position>(fairy, Position{48.0f, y});
+        component_storage.add_component<Size>(fairy, Size{120.0f, 120.0f});
+        component_storage.add_component<Images>(fairy, Images{
+            std::vector<std::string>{image_filename}, 0
+        });
+    };
+
+    add_fairy("MoonFairy.png", 400.0f);
+    add_fairy("FlowerFairy.png", 260.0f);
+
+    auto add_fairy_name = [&](const std::string& name, float y) {
+        Entity label = entity_manager.create_entity();
+        component_storage.add_component<Text>(label, Text{
+            name, "default.ttf", 18.0f, {255, 255, 255, 255}
+        });
+        component_storage.add_component<ScreenPosition>(label, ScreenPosition{48.0f, y});
+    };
+
+    add_fairy_name("Moon Fairy", 375.0f);
+    add_fairy_name("Flower Fairy", 235.0f);
+
+    auto add_recipe_card = [&](float x, float y, float width, float height) {
+        Entity card = entity_manager.create_entity();
+        component_storage.add_component<Position>(card, Position{x, y});
+        component_storage.add_component<Size>(card, Size{width, height});
+        component_storage.add_component<Color>(card, Color{62, 40, 88, 255});
+    };
+
+    auto add_recipe_text = [&](const std::string& text, float x, float y,
+                               float font_size, SDL_Color color) {
+        Entity label = entity_manager.create_entity();
+        component_storage.add_component<Text>(label, Text{
+            text, "default.ttf", font_size, color
+        });
+        component_storage.add_component<ScreenPosition>(label, ScreenPosition{x, y});
+    };
+
+    add_recipe_text("Request", 182.0f, 425.0f, 15.0f, {245, 222, 179, 255});
+    add_recipe_text("->", 220.0f, 397.0f, 24.0f, {245, 222, 179, 255});
+    add_recipe_card(275.0f, 360.0f, 255.0f, 85.0f);
+    add_recipe_text("Truth Potion", 292.0f, 410.0f, 20.0f, {185, 220, 255, 255});
+    add_recipe_text("Mirrorleaf + Moonwater", 292.0f, 382.0f, 15.0f, {255, 255, 255, 255});
+
+    add_recipe_text("Request", 182.0f, 295.0f, 15.0f, {245, 222, 179, 255});
+    add_recipe_text("->", 220.0f, 267.0f, 24.0f, {245, 222, 179, 255});
+    add_recipe_card(275.0f, 230.0f, 255.0f, 100.0f);
+    add_recipe_text("Love Potion", 292.0f, 295.0f, 20.0f, {255, 190, 220, 255});
+    add_recipe_text("Rose Petal + Honey", 292.0f, 270.0f, 15.0f, {255, 255, 255, 255});
+    add_recipe_text("or Rose Petal + Moonwater", 292.0f, 248.0f, 15.0f, {255, 255, 255, 255});
+
+    add_recipe_card(548.0f, 115.0f, 225.0f, 385.0f);
+    add_recipe_text("Ingredients", 567.0f, 465.0f, 22.0f, {245, 222, 179, 255});
+
+    auto add_ingredient_card = [&](const std::string& name, const std::string& amount,
+                                   const std::string& image_filename, float y) {
+        add_recipe_card(565.0f, y, 190.0f, 55.0f);
+
+        Entity icon = entity_manager.create_entity();
+        component_storage.add_component<Position>(icon, Position{572.0f, y + 6.0f});
+        component_storage.add_component<Size>(icon, Size{43.0f, 43.0f});
+        component_storage.add_component<Images>(icon, Images{
+            std::vector<std::string>{image_filename}, 0
+        });
+
+        add_recipe_text(name, 620.0f, y + 29.0f, 15.0f, {255, 255, 255, 255});
+        add_recipe_text(amount, 720.0f, y + 29.0f, 15.0f, {245, 222, 179, 255});
+    };
+
+    add_ingredient_card("Rose Petal", "x2", "RosePetal.png", 380.0f);
+    add_ingredient_card("Honey", "x1", "Honey.png", 305.0f);
+    add_ingredient_card("Moonwater", "x1", "Moonwater.png", 230.0f);
+    add_ingredient_card("Mirrorleaf", "x1", "Mirrorleaf.png", 155.0f);
+
+    add_recipe_card(275.0f, 50.0f, 255.0f, 150.0f);
+    add_recipe_text("Cauldron", 292.0f, 180.0f, 20.0f, {245, 222, 179, 255});
+    add_recipe_text("Choose ingredients from the shelf", 292.0f, 158.0f, 13.0f,
+                    {220, 210, 230, 255});
+
+    Entity cauldron = entity_manager.create_entity();
+    component_storage.add_component<Position>(cauldron, Position{345.0f, 60.0f});
+    component_storage.add_component<Size>(cauldron, Size{115.0f, 90.0f});
+    component_storage.add_component<Images>(cauldron, Images{
+        std::vector<std::string>{"cauldron.png"}, 0
+    });
 
     // Gem-highlight controller: a single scripted entity whose Lua on_update
     // (assets/scripts/gem_highlight.lua) drives the match-highlight animation for
@@ -431,6 +542,7 @@ int main(int argc, char* argv[]) {
     MovementSystem movement_system;
     RenderSystem render_system(renderer.get(), resource_manager);
     render_system.set_background_texture("");
+    render_system.set_background_color(38, 22, 62);
     CameraSystem camera_system;
     CameraControlSystem camera_control_system;
     HUDSystem hud_system(renderer.get(), resource_manager, 800, 600);
@@ -1113,7 +1225,9 @@ int main(int argc, char* argv[]) {
                         block_physics_system.update(component_storage, blackboard);
                     }},
                     {"BlockSpawnUpdate", [&]() {
-                        block_spawn_system.update(entity_manager, component_storage, blackboard);
+                        if (show_match3_board) {
+                            block_spawn_system.update(entity_manager, component_storage, blackboard);
+                        }
                     }},
                     {"AnimationStateSystem", [&]() {
                         animation_state_system.update(component_storage, blackboard);
@@ -1191,7 +1305,9 @@ int main(int argc, char* argv[]) {
                     blackboard, game_state_system, block_spawn_system);
                 destroy_marked_entities(entity_manager, component_storage);
                 block_physics_system.update(component_storage, blackboard);
-                block_spawn_system.update(entity_manager, component_storage, blackboard);
+                if (show_match3_board) {
+                    block_spawn_system.update(entity_manager, component_storage, blackboard);
+                }
                 animation_state_system.update(component_storage, blackboard);
 
                 // Serialize after-state
@@ -1272,7 +1388,9 @@ int main(int argc, char* argv[]) {
                 block_physics_system.update(component_storage, blackboard);
 
                 // 13. Spawn new gems at empty top rows
-                block_spawn_system.update(entity_manager, component_storage, blackboard);
+                if (show_match3_board) {
+                    block_spawn_system.update(entity_manager, component_storage, blackboard);
+                }
             }
 
             // Clear step flag after simulation completes
