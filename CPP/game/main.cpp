@@ -32,6 +32,7 @@
 #include <SDL3_ttf/SDL_ttf.h>
 #include <memory>
 #include <iostream>
+#include <array>
 #include <vector>
 #include <string>
 #include <sstream>
@@ -400,6 +401,8 @@ int main(int argc, char* argv[]) {
         block_spawn_system.initial_spawn(entity_manager, component_storage, blackboard);
     }
 
+    std::vector<std::pair<Entity, std::string>> playing_texts;
+
     auto add_panel_border = [&](float x, float y, float width, float height) {
         constexpr float border_width = 4.0f;
         const Color border_color {190, 150, 100, 255};
@@ -429,10 +432,11 @@ int main(int argc, char* argv[]) {
         component_storage.add_component<Images>(fairy, Images{
             std::vector<std::string>{image_filename}, 0
         });
+        return fairy;
     };
 
-    add_fairy("MoonFairy.png", 400.0f);
-    add_fairy("FlowerFairy.png", 260.0f);
+    Entity first_fairy = add_fairy("MoonFairy.png", 400.0f);
+    Entity second_fairy = add_fairy("FlowerFairy.png", 260.0f);
 
     auto add_fairy_name = [&](const std::string& name, float y) {
         Entity label = entity_manager.create_entity();
@@ -440,16 +444,19 @@ int main(int argc, char* argv[]) {
             name, "default.ttf", 18.0f, {255, 255, 255, 255}
         });
         component_storage.add_component<ScreenPosition>(label, ScreenPosition{48.0f, y});
+        playing_texts.emplace_back(label, name);
+        return label;
     };
 
-    add_fairy_name("Moon Fairy", 375.0f);
-    add_fairy_name("Flower Fairy", 235.0f);
+    Entity moon_fairy_label = add_fairy_name("Moon Fairy", 375.0f);
+    Entity flower_fairy_label = add_fairy_name("Flower Fairy", 235.0f);
 
     auto add_recipe_card = [&](float x, float y, float width, float height) {
         Entity card = entity_manager.create_entity();
         component_storage.add_component<Position>(card, Position{x, y});
         component_storage.add_component<Size>(card, Size{width, height});
         component_storage.add_component<Color>(card, Color{62, 40, 88, 255});
+        return card;
     };
 
     auto add_recipe_text = [&](const std::string& text, float x, float y,
@@ -459,27 +466,44 @@ int main(int argc, char* argv[]) {
             text, "default.ttf", font_size, color
         });
         component_storage.add_component<ScreenPosition>(label, ScreenPosition{x, y});
+        playing_texts.emplace_back(label, text);
+        return label;
     };
 
     add_recipe_text("Request", 182.0f, 425.0f, 15.0f, {245, 222, 179, 255});
     add_recipe_text("->", 220.0f, 397.0f, 24.0f, {245, 222, 179, 255});
     add_recipe_card(275.0f, 360.0f, 255.0f, 85.0f);
-    add_recipe_text("Truth Potion", 292.0f, 410.0f, 20.0f, {185, 220, 255, 255});
-    add_recipe_text("Mirrorleaf + Moonwater", 292.0f, 382.0f, 15.0f, {255, 255, 255, 255});
+    Entity truth_potion_label = add_recipe_text("Truth Potion", 292.0f, 410.0f, 20.0f,
+                                                 {185, 220, 255, 255});
+    Entity truth_recipe_label = add_recipe_text("Mirrorleaf + Moonwater", 292.0f, 382.0f,
+                                                 15.0f, {255, 255, 255, 255});
 
     add_recipe_text("Request", 182.0f, 295.0f, 15.0f, {245, 222, 179, 255});
     add_recipe_text("->", 220.0f, 267.0f, 24.0f, {245, 222, 179, 255});
     add_recipe_card(275.0f, 230.0f, 255.0f, 100.0f);
-    add_recipe_text("Love Potion", 292.0f, 295.0f, 20.0f, {255, 190, 220, 255});
-    add_recipe_text("Rose Petal + Honey", 292.0f, 270.0f, 15.0f, {255, 255, 255, 255});
-    add_recipe_text("or Rose Petal + Moonwater", 292.0f, 248.0f, 15.0f, {255, 255, 255, 255});
+    Entity love_potion_label = add_recipe_text("Love Potion", 292.0f, 295.0f, 20.0f,
+                                                {255, 190, 220, 255});
+    Entity love_recipe_first_label = add_recipe_text("Rose Petal + Honey", 292.0f, 270.0f,
+                                                      15.0f, {255, 255, 255, 255});
+    Entity love_recipe_second_label = add_recipe_text("or Rose Petal + Moonwater", 292.0f, 248.0f,
+                                                       15.0f, {255, 255, 255, 255});
 
     add_recipe_card(548.0f, 115.0f, 225.0f, 385.0f);
     add_recipe_text("Ingredients", 567.0f, 465.0f, 22.0f, {245, 222, 179, 255});
 
-    auto add_ingredient_card = [&](const std::string& name, const std::string& amount,
+    struct IngredientButton {
+        std::string name;
+        std::string image_filename;
+        Entity card;
+        Entity count_label;
+        float y;
+        int stock;
+    };
+    std::vector<IngredientButton> ingredient_buttons;
+
+    auto add_ingredient_card = [&](const std::string& name, int stock,
                                    const std::string& image_filename, float y) {
-        add_recipe_card(565.0f, y, 190.0f, 55.0f);
+        Entity card = add_recipe_card(565.0f, y, 190.0f, 55.0f);
 
         Entity icon = entity_manager.create_entity();
         component_storage.add_component<Position>(icon, Position{572.0f, y + 6.0f});
@@ -489,13 +513,15 @@ int main(int argc, char* argv[]) {
         });
 
         add_recipe_text(name, 620.0f, y + 29.0f, 15.0f, {255, 255, 255, 255});
-        add_recipe_text(amount, 720.0f, y + 29.0f, 15.0f, {245, 222, 179, 255});
+        Entity count_label = add_recipe_text("x" + std::to_string(stock), 720.0f, y + 29.0f,
+                                             15.0f, {245, 222, 179, 255});
+        ingredient_buttons.push_back({name, image_filename, card, count_label, y, stock});
     };
 
-    add_ingredient_card("Rose Petal", "x2", "RosePetal.png", 380.0f);
-    add_ingredient_card("Honey", "x1", "Honey.png", 305.0f);
-    add_ingredient_card("Moonwater", "x1", "Moonwater.png", 230.0f);
-    add_ingredient_card("Mirrorleaf", "x1", "Mirrorleaf.png", 155.0f);
+    add_ingredient_card("Rose Petal", 2, "RosePetal.png", 380.0f);
+    add_ingredient_card("Honey", 1, "Honey.png", 305.0f);
+    add_ingredient_card("Moonwater", 1, "Moonwater.png", 230.0f);
+    add_ingredient_card("Mirrorleaf", 1, "Mirrorleaf.png", 155.0f);
 
     add_recipe_card(275.0f, 50.0f, 255.0f, 150.0f);
     add_recipe_text("Cauldron", 292.0f, 180.0f, 20.0f, {245, 222, 179, 255});
@@ -508,6 +534,130 @@ int main(int argc, char* argv[]) {
     component_storage.add_component<Images>(cauldron, Images{
         std::vector<std::string>{"cauldron.png"}, 0
     });
+
+    Entity selected_text = add_recipe_text("Selected: none", 292.0f, 135.0f, 14.0f,
+                                           {245, 222, 179, 255});
+    Entity status_text = add_recipe_text("Pick up to two ingredients.", 292.0f, 62.0f, 13.0f,
+                                         {220, 210, 230, 255});
+    add_recipe_card(282.0f, 91.0f, 58.0f, 32.0f);
+    add_recipe_text("Clear", 293.0f, 101.0f, 13.0f, {245, 222, 179, 255});
+    add_recipe_card(465.0f, 91.0f, 55.0f, 32.0f);
+    add_recipe_text("Brew", 475.0f, 101.0f, 13.0f, {245, 222, 179, 255});
+
+    std::array<Entity, 2> selected_icon_entities {
+        entity_manager.create_entity(), entity_manager.create_entity()
+    };
+    component_storage.add_component<Position>(selected_icon_entities[0], Position{375.0f, 112.0f});
+    component_storage.add_component<Size>(selected_icon_entities[0], Size{32.0f, 32.0f});
+    component_storage.add_component<Position>(selected_icon_entities[1], Position{415.0f, 112.0f});
+    component_storage.add_component<Size>(selected_icon_entities[1], Size{32.0f, 32.0f});
+    std::vector<int> selected_ingredient_indices;
+
+    auto hide_loaded_text = [&](const std::string& id) {
+        const std::string key = "entity.id." + id;
+        if (!blackboard.has(key)) return;
+
+        Entity entity = blackboard.get<Entity>(key);
+        auto text = component_storage.get_component<Text>(entity);
+        if (text.has_value()) {
+            playing_texts.emplace_back(entity, text->get().content);
+        }
+    };
+
+    hide_loaded_text("title");
+    hide_loaded_text("day_label");
+
+    Entity title_overlay = entity_manager.create_entity();
+    component_storage.add_component<Position>(title_overlay, Position{0.0f, 0.0f});
+    component_storage.add_component<Size>(title_overlay, Size{800.0f, 600.0f});
+    component_storage.add_component<Color>(title_overlay, Color{38, 22, 62, 255});
+
+    Entity title_panel = entity_manager.create_entity();
+    component_storage.add_component<Position>(title_panel, Position{190.0f, 155.0f});
+    component_storage.add_component<Size>(title_panel, Size{420.0f, 290.0f});
+    component_storage.add_component<Color>(title_panel, Color{62, 40, 88, 255});
+
+    auto add_title_text = [&](const std::string& text, float x, float y,
+                              float font_size, SDL_Color color) {
+        Entity label = entity_manager.create_entity();
+        component_storage.add_component<Text>(label, Text{
+            text, "default.ttf", font_size, color
+        });
+        component_storage.add_component<ScreenPosition>(label, ScreenPosition{x, y});
+        return label;
+    };
+
+    Entity title_name = add_title_text("Potion Witch", 290.0f, 385.0f, 40.0f,
+                                       {245, 222, 179, 255});
+    Entity title_subtitle = add_title_text("Brew potions for waiting fairies", 260.0f, 335.0f,
+                                           18.0f, {220, 210, 230, 255});
+    Entity title_help = add_title_text("Choose ingredients carefully to help everyone.",
+                                       245.0f, 295.0f, 15.0f, {220, 210, 230, 255});
+
+    Entity start_button = entity_manager.create_entity();
+    component_storage.add_component<Position>(start_button, Position{310.0f, 205.0f});
+    component_storage.add_component<Size>(start_button, Size{180.0f, 52.0f});
+    component_storage.add_component<Color>(start_button, Color{190, 150, 100, 255});
+    Entity start_label = add_title_text("Start Game", 350.0f, 223.0f, 20.0f,
+                                        {38, 22, 62, 255});
+
+    Entity day_complete_overlay = entity_manager.create_entity();
+    component_storage.add_component<Position>(day_complete_overlay, Position{0.0f, 0.0f});
+    component_storage.add_component<Size>(day_complete_overlay, Size{800.0f, 600.0f});
+
+    Entity day_complete_panel = entity_manager.create_entity();
+    component_storage.add_component<Position>(day_complete_panel, Position{190.0f, 170.0f});
+    component_storage.add_component<Size>(day_complete_panel, Size{420.0f, 250.0f});
+
+    Entity day_complete_title = add_title_text("", 280.0f, 350.0f, 34.0f,
+                                               {245, 222, 179, 255});
+    Entity day_complete_message = add_title_text("", 255.0f, 295.0f, 18.0f,
+                                                 {220, 210, 230, 255});
+    Entity day_complete_hint = add_title_text("", 285.0f, 245.0f, 15.0f,
+                                              {220, 210, 230, 255});
+    Entity next_day_button = entity_manager.create_entity();
+    component_storage.add_component<Position>(next_day_button, Position{310.0f, 195.0f});
+    component_storage.add_component<Size>(next_day_button, Size{180.0f, 50.0f});
+    Entity next_day_label = add_title_text("", 345.0f, 212.0f, 19.0f,
+                                           {38, 22, 62, 255});
+
+    Entity win_overlay = entity_manager.create_entity();
+    component_storage.add_component<Position>(win_overlay, Position{0.0f, 0.0f});
+    component_storage.add_component<Size>(win_overlay, Size{800.0f, 600.0f});
+
+    Entity win_panel = entity_manager.create_entity();
+    component_storage.add_component<Position>(win_panel, Position{175.0f, 155.0f});
+    component_storage.add_component<Size>(win_panel, Size{450.0f, 280.0f});
+
+    Entity win_title = add_title_text("", 300.0f, 350.0f, 38.0f,
+                                      {245, 222, 179, 255});
+    Entity win_message = add_title_text("", 260.0f, 295.0f, 18.0f,
+                                        {220, 210, 230, 255});
+    Entity win_hint = add_title_text("", 295.0f, 245.0f, 15.0f,
+                                     {220, 210, 230, 255});
+
+    Entity lose_overlay = entity_manager.create_entity();
+    component_storage.add_component<Position>(lose_overlay, Position{0.0f, 0.0f});
+    component_storage.add_component<Size>(lose_overlay, Size{800.0f, 600.0f});
+
+    Entity lose_panel = entity_manager.create_entity();
+    component_storage.add_component<Position>(lose_panel, Position{175.0f, 155.0f});
+    component_storage.add_component<Size>(lose_panel, Size{450.0f, 280.0f});
+
+    Entity lose_title = add_title_text("", 305.0f, 350.0f, 38.0f,
+                                       {245, 190, 190, 255});
+    Entity lose_message = add_title_text("", 245.0f, 295.0f, 18.0f,
+                                         {220, 210, 230, 255});
+    Entity lose_hint = add_title_text("", 275.0f, 245.0f, 15.0f,
+                                      {220, 210, 230, 255});
+
+    for (const auto& [entity, content] : playing_texts) {
+        auto text = component_storage.get_component<Text>(entity);
+        if (text.has_value()) {
+            text->get().content.clear();
+        }
+    }
+    blackboard.set<std::string>("potion_witch.state", "title");
 
     // Gem-highlight controller: a single scripted entity whose Lua on_update
     // (assets/scripts/gem_highlight.lua) drives the match-highlight animation for
@@ -921,6 +1071,183 @@ int main(int argc, char* argv[]) {
         SDL_DestroySurface(surface);
     };
 
+    auto refresh_selected_ingredients = [&]() {
+        std::string selected_names;
+        for (std::size_t i = 0; i < selected_ingredient_indices.size(); ++i) {
+            if (i > 0) selected_names += " + ";
+            selected_names += ingredient_buttons[selected_ingredient_indices[i]].name;
+        }
+
+        auto selected_label = component_storage.get_component<Text>(selected_text);
+        if (selected_label.has_value()) {
+            selected_label->get().content = selected_names.empty()
+                ? "Selected: none"
+                : "Selected: " + selected_names;
+        }
+
+        for (std::size_t i = 0; i < selected_icon_entities.size(); ++i) {
+            Entity icon = selected_icon_entities[i];
+            if (i < selected_ingredient_indices.size()) {
+                const auto& ingredient = ingredient_buttons[selected_ingredient_indices[i]];
+                component_storage.add_component<Images>(icon, Images{
+                    std::vector<std::string>{ingredient.image_filename}, 0
+                });
+            } else {
+                component_storage.remove_component<Images>(icon);
+            }
+        }
+
+        for (std::size_t i = 0; i < ingredient_buttons.size(); ++i) {
+            auto color = component_storage.get_component<Color>(ingredient_buttons[i].card);
+            if (!color.has_value()) continue;
+
+            const bool selected = std::find(selected_ingredient_indices.begin(),
+                                            selected_ingredient_indices.end(),
+                                            static_cast<int>(i)) != selected_ingredient_indices.end();
+            color->get() = selected
+                ? Color{125, 87, 155, 255}
+                : Color{62, 40, 88, 255};
+        }
+    };
+
+    auto set_cauldron_status = [&](const std::string& message) {
+        auto label = component_storage.get_component<Text>(status_text);
+        if (label.has_value()) {
+            label->get().content = message;
+        }
+    };
+
+    struct DayConfig {
+        std::string first_fairy_name;
+        std::string first_fairy_image;
+        std::string second_fairy_name;
+        std::string second_fairy_image;
+        std::array<int, 4> ingredient_stock;
+    };
+
+    const std::array<DayConfig, 3> days {{
+        {"Moon Fairy", "MoonFairy.png", "Flower Fairy", "FlowerFairy.png", {2, 1, 1, 1}},
+        {"Water Fairy", "WaterFairy.png", "Lantern Fairy", "LanternFairy.png", {1, 1, 1, 1}},
+        {"Sky Fairy", "SkyFairy.png", "Purple Fairy", "PurpleFairy.png", {2, 1, 1, 1}}
+    }};
+
+    int current_day = 0;
+    bool moon_fairy_complete = false;
+    bool flower_fairy_complete = false;
+
+    auto set_text = [&](Entity entity, const std::string& content) {
+        auto text = component_storage.get_component<Text>(entity);
+        if (text.has_value()) {
+            text->get().content = content;
+        }
+    };
+
+    auto restore_playing_text = [&]() {
+        for (const auto& [entity, content] : playing_texts) {
+            set_text(entity, content);
+        }
+    };
+
+    auto load_day = [&](int day_index) {
+        current_day = day_index;
+        const DayConfig& day = days[day_index];
+
+        component_storage.add_component<Images>(first_fairy, Images{
+            std::vector<std::string>{day.first_fairy_image}, 0
+        });
+        component_storage.add_component<Images>(second_fairy, Images{
+            std::vector<std::string>{day.second_fairy_image}, 0
+        });
+        set_text(moon_fairy_label, day.first_fairy_name);
+        set_text(flower_fairy_label, day.second_fairy_name);
+        set_text(truth_potion_label, "Truth Potion");
+        set_text(truth_recipe_label, "Mirrorleaf + Moonwater");
+        set_text(love_potion_label, "Love Potion");
+        set_text(love_recipe_first_label, "Rose Petal + Honey");
+        set_text(love_recipe_second_label, "or Rose Petal + Moonwater");
+
+        for (std::size_t i = 0; i < ingredient_buttons.size(); ++i) {
+            ingredient_buttons[i].stock = day.ingredient_stock[i];
+            set_text(ingredient_buttons[i].count_label,
+                     "x" + std::to_string(ingredient_buttons[i].stock));
+        }
+
+        const std::string day_label_key = "entity.id.day_label";
+        if (blackboard.has(day_label_key)) {
+            set_text(blackboard.get<Entity>(day_label_key),
+                     "Day " + std::to_string(day_index + 1) + " - Help both fairies");
+        }
+
+        moon_fairy_complete = false;
+        flower_fairy_complete = false;
+        selected_ingredient_indices.clear();
+        refresh_selected_ingredients();
+        set_cauldron_status("Pick up to two ingredients.");
+    };
+
+    auto show_day_complete = [&]() {
+        blackboard.set<std::string>("potion_witch.state", "day_complete");
+        component_storage.add_component<Color>(day_complete_overlay, Color{38, 22, 62, 255});
+        component_storage.add_component<Color>(day_complete_panel, Color{62, 40, 88, 255});
+
+        component_storage.get_component<Text>(day_complete_title)->get().content =
+            "Day " + std::to_string(current_day + 1) + " Complete!";
+        component_storage.get_component<Text>(day_complete_message)->get().content =
+            days[current_day].first_fairy_name + " and " +
+            days[current_day].second_fairy_name + " have their potions.";
+        component_storage.get_component<Text>(day_complete_hint)->get().content =
+            "The next day has new fairies and ingredient stock.";
+        component_storage.add_component<Color>(next_day_button, Color{190, 150, 100, 255});
+        component_storage.get_component<Text>(next_day_label)->get().content = "Next Day";
+
+        for (const auto& [entity, content] : playing_texts) {
+            auto text = component_storage.get_component<Text>(entity);
+            if (text.has_value()) {
+                text->get().content.clear();
+            }
+        }
+    };
+
+    auto show_win = [&]() {
+        blackboard.set<std::string>("potion_witch.state", "win");
+        component_storage.add_component<Color>(win_overlay, Color{38, 22, 62, 255});
+        component_storage.add_component<Color>(win_panel, Color{62, 40, 88, 255});
+
+        component_storage.get_component<Text>(win_title)->get().content = "You Win!";
+        component_storage.get_component<Text>(win_message)->get().content =
+            "Every fairy received the potion they needed.";
+        component_storage.get_component<Text>(win_hint)->get().content =
+            "You completed all three days of Potion Witch.";
+
+        for (const auto& [entity, content] : playing_texts) {
+            auto text = component_storage.get_component<Text>(entity);
+            if (text.has_value()) {
+                text->get().content.clear();
+            }
+        }
+    };
+
+    auto show_lose = [&]() {
+        blackboard.set<std::string>("potion_witch.state", "lose");
+        component_storage.add_component<Color>(lose_overlay, Color{38, 22, 62, 255});
+        component_storage.add_component<Color>(lose_panel, Color{82, 42, 68, 255});
+
+        component_storage.get_component<Text>(lose_title)->get().content = "No Potion Left";
+        component_storage.get_component<Text>(lose_message)->get().content =
+            "The remaining ingredients cannot help every fairy.";
+        component_storage.get_component<Text>(lose_hint)->get().content =
+            "Try a different recipe next time.";
+
+        for (const auto& [entity, content] : playing_texts) {
+            auto text = component_storage.get_component<Text>(entity);
+            if (text.has_value()) {
+                text->get().content.clear();
+            }
+        }
+    };
+
+    load_day(0);
+
     // === Main Loop ===
 
     bool running = true;
@@ -1118,6 +1445,159 @@ int main(int argc, char* argv[]) {
                 if (hv.frame == current_frame) {
                     blackboard.set("mouse.x", static_cast<double>(hv.x));
                     blackboard.set("mouse.y", static_cast<double>(hv.y));
+                }
+            }
+        }
+
+        if (blackboard.get_or<std::string>("potion_witch.state", "title") == "title" &&
+            blackboard.get_or<bool>("mouse.clicked", false)) {
+            const double mouse_x = blackboard.get_or<double>("mouse.x", 0.0);
+            const double mouse_y = blackboard.get_or<double>("mouse.y", 0.0);
+            const bool clicked_start = mouse_x >= 310.0 && mouse_x <= 490.0 &&
+                                       mouse_y >= 205.0 && mouse_y <= 257.0;
+
+            if (clicked_start) {
+                blackboard.set<std::string>("potion_witch.state", "playing");
+                component_storage.remove_component<Color>(title_overlay);
+                component_storage.remove_component<Color>(title_panel);
+                component_storage.remove_component<Color>(start_button);
+
+                for (Entity title_text : {title_name, title_subtitle, title_help, start_label}) {
+                    auto text = component_storage.get_component<Text>(title_text);
+                    if (text.has_value()) {
+                        text->get().content.clear();
+                    }
+                }
+
+                for (const auto& [entity, content] : playing_texts) {
+                    auto text = component_storage.get_component<Text>(entity);
+                    if (text.has_value()) {
+                        text->get().content = content;
+                    }
+                }
+            }
+        }
+
+        if (blackboard.get_or<std::string>("potion_witch.state", "title") == "day_complete" &&
+            blackboard.get_or<bool>("mouse.clicked", false)) {
+            const double mouse_x = blackboard.get_or<double>("mouse.x", 0.0);
+            const double mouse_y = blackboard.get_or<double>("mouse.y", 0.0);
+            const bool clicked_next_day = mouse_x >= 310.0 && mouse_x <= 490.0 &&
+                                          mouse_y >= 195.0 && mouse_y <= 245.0;
+
+            if (clicked_next_day && current_day < 2) {
+                blackboard.set<std::string>("potion_witch.state", "playing");
+                component_storage.remove_component<Color>(day_complete_overlay);
+                component_storage.remove_component<Color>(day_complete_panel);
+                component_storage.remove_component<Color>(next_day_button);
+                set_text(day_complete_title, "");
+                set_text(day_complete_message, "");
+                set_text(day_complete_hint, "");
+                set_text(next_day_label, "");
+                restore_playing_text();
+                load_day(current_day + 1);
+            }
+        }
+
+        if (blackboard.get_or<std::string>("potion_witch.state", "title") == "playing" &&
+            blackboard.get_or<bool>("mouse.clicked", false)) {
+            const double mouse_x = blackboard.get_or<double>("mouse.x", 0.0);
+            const double mouse_y = blackboard.get_or<double>("mouse.y", 0.0);
+            const auto clicked_box = [&](double x, double y, double width, double height) {
+                return mouse_x >= x && mouse_x <= x + width &&
+                       mouse_y >= y && mouse_y <= y + height;
+            };
+
+            if (clicked_box(282.0, 91.0, 58.0, 32.0)) {
+                selected_ingredient_indices.clear();
+                refresh_selected_ingredients();
+                set_cauldron_status("Cauldron cleared.");
+            } else if (clicked_box(465.0, 91.0, 55.0, 32.0)) {
+                if (selected_ingredient_indices.empty()) {
+                    set_cauldron_status("Choose ingredients before brewing.");
+                } else {
+                    const auto has_pair = [&](int first, int second) {
+                        return selected_ingredient_indices.size() == 2 &&
+                            ((selected_ingredient_indices[0] == first &&
+                              selected_ingredient_indices[1] == second) ||
+                             (selected_ingredient_indices[0] == second &&
+                              selected_ingredient_indices[1] == first));
+                    };
+                    const bool makes_truth = has_pair(2, 3);
+                    const bool makes_love = has_pair(0, 1) || has_pair(0, 2);
+                    bool brewed = false;
+
+                    if (makes_truth && !moon_fairy_complete) {
+                        moon_fairy_complete = true;
+                        brewed = true;
+                        component_storage.get_component<Text>(moon_fairy_label)->get().content =
+                            "Moon Fairy - complete";
+                        component_storage.get_component<Text>(truth_potion_label)->get().content =
+                            "Truth Potion - done";
+                        set_cauldron_status("Truth Potion brewed for Moon Fairy!");
+                    } else if (makes_love && !flower_fairy_complete) {
+                        flower_fairy_complete = true;
+                        brewed = true;
+                        component_storage.get_component<Text>(flower_fairy_label)->get().content =
+                            "Flower Fairy - complete";
+                        component_storage.get_component<Text>(love_potion_label)->get().content =
+                            "Love Potion - done";
+                        set_cauldron_status("Love Potion brewed for Flower Fairy!");
+                    } else if ((makes_truth && moon_fairy_complete) ||
+                               (makes_love && flower_fairy_complete)) {
+                        set_cauldron_status("That fairy already has their potion.");
+                    } else {
+                        set_cauldron_status("Those ingredients do not match a request.");
+                    }
+
+                    if (brewed) {
+                        for (int index : selected_ingredient_indices) {
+                            IngredientButton& ingredient = ingredient_buttons[index];
+                            --ingredient.stock;
+                            component_storage.get_component<Text>(ingredient.count_label)->get().content =
+                                "x" + std::to_string(ingredient.stock);
+                        }
+                        selected_ingredient_indices.clear();
+                        refresh_selected_ingredients();
+
+                        const bool truth_still_possible = ingredient_buttons[2].stock > 0 &&
+                                                          ingredient_buttons[3].stock > 0;
+                        const bool love_still_possible = ingredient_buttons[0].stock > 0 &&
+                            (ingredient_buttons[1].stock > 0 || ingredient_buttons[2].stock > 0);
+
+                        if ((!moon_fairy_complete && !truth_still_possible) ||
+                            (!flower_fairy_complete && !love_still_possible)) {
+                            show_lose();
+                        } else if (moon_fairy_complete && flower_fairy_complete) {
+                            if (current_day >= 2) {
+                                show_win();
+                            } else {
+                                show_day_complete();
+                            }
+                        }
+                    }
+                }
+            } else {
+                for (std::size_t i = 0; i < ingredient_buttons.size(); ++i) {
+                    const auto& ingredient = ingredient_buttons[i];
+                    if (!clicked_box(565.0, ingredient.y, 190.0, 55.0)) continue;
+
+                    auto selected = std::find(selected_ingredient_indices.begin(),
+                                              selected_ingredient_indices.end(),
+                                              static_cast<int>(i));
+                    if (selected != selected_ingredient_indices.end()) {
+                        selected_ingredient_indices.erase(selected);
+                        set_cauldron_status(ingredient.name + " removed.");
+                    } else if (ingredient.stock == 0) {
+                        set_cauldron_status("There is no " + ingredient.name + " left.");
+                    } else if (selected_ingredient_indices.size() == 2) {
+                        set_cauldron_status("The cauldron can hold two ingredients.");
+                    } else {
+                        selected_ingredient_indices.push_back(static_cast<int>(i));
+                        set_cauldron_status(ingredient.name + " added to the cauldron.");
+                    }
+                    refresh_selected_ingredients();
+                    break;
                 }
             }
         }
