@@ -401,8 +401,10 @@ int main(int argc, char* argv[]) {
         block_spawn_system.initial_spawn(entity_manager, component_storage, blackboard);
     }
 
+    // Track text that belongs to the playable screen so it can be hidden by overlays.
     std::vector<std::pair<Entity, std::string>> playing_texts;
 
+    // Build a rectangular border from four simple colored ECS entities.
     auto add_panel_border = [&](float x, float y, float width, float height) {
         constexpr float border_width = 4.0f;
         const Color border_color {190, 150, 100, 255};
@@ -425,6 +427,7 @@ int main(int argc, char* argv[]) {
     add_panel_border(25.0f, 205.0f, 510.0f, 330.0f);
     add_panel_border(545.0f, 105.0f, 230.0f, 405.0f);
 
+    // Add the fairies and their labels on the left side of the game screen.
     auto add_fairy = [&](const std::string& image_filename, float y) {
         Entity fairy = entity_manager.create_entity();
         component_storage.add_component<Position>(fairy, Position{48.0f, y});
@@ -451,6 +454,7 @@ int main(int argc, char* argv[]) {
     Entity moon_fairy_label = add_fairy_name("Moon Fairy", 375.0f);
     Entity flower_fairy_label = add_fairy_name("Flower Fairy", 235.0f);
 
+    // Reuse these helpers to create the recipe cards and their text labels.
     auto add_recipe_card = [&](float x, float y, float width, float height) {
         Entity card = entity_manager.create_entity();
         component_storage.add_component<Position>(card, Position{x, y});
@@ -470,6 +474,7 @@ int main(int argc, char* argv[]) {
         return label;
     };
 
+    // Display each fairy's requested potion recipe in the center panel.
     add_recipe_text("Request", 182.0f, 425.0f, 15.0f, {245, 222, 179, 255});
     add_recipe_text("->", 220.0f, 397.0f, 24.0f, {245, 222, 179, 255});
     add_recipe_card(275.0f, 360.0f, 255.0f, 85.0f);
@@ -491,6 +496,7 @@ int main(int argc, char* argv[]) {
     add_recipe_card(548.0f, 115.0f, 225.0f, 385.0f);
     add_recipe_text("Ingredients", 567.0f, 465.0f, 22.0f, {245, 222, 179, 255});
 
+    // Store each shelf item so mouse input can update its stock and displayed count.
     struct IngredientButton {
         std::string name;
         std::string image_filename;
@@ -523,6 +529,7 @@ int main(int argc, char* argv[]) {
     add_ingredient_card("Moonwater", 1, "Moonwater.png", 230.0f);
     add_ingredient_card("Mirrorleaf", 1, "Mirrorleaf.png", 155.0f);
 
+    // Create the cauldron panel, selection display, and action buttons.
     add_recipe_card(275.0f, 50.0f, 255.0f, 150.0f);
     add_recipe_text("Cauldron", 292.0f, 180.0f, 20.0f, {245, 222, 179, 255});
     add_recipe_text("Choose ingredients from the shelf", 292.0f, 158.0f, 13.0f,
@@ -553,6 +560,7 @@ int main(int argc, char* argv[]) {
     component_storage.add_component<Size>(selected_icon_entities[1], Size{32.0f, 32.0f});
     std::vector<int> selected_ingredient_indices;
 
+    // Hide labels loaded from GameData while the title screen is visible.
     auto hide_loaded_text = [&](const std::string& id) {
         const std::string key = "entity.id." + id;
         if (!blackboard.has(key)) return;
@@ -567,6 +575,7 @@ int main(int argc, char* argv[]) {
     hide_loaded_text("title");
     hide_loaded_text("day_label");
 
+    // Build the title overlay that is shown before play begins.
     Entity title_overlay = entity_manager.create_entity();
     component_storage.add_component<Position>(title_overlay, Position{0.0f, 0.0f});
     component_storage.add_component<Size>(title_overlay, Size{800.0f, 600.0f});
@@ -601,6 +610,7 @@ int main(int argc, char* argv[]) {
     Entity start_label = add_title_text("Start Game", 350.0f, 223.0f, 20.0f,
                                         {38, 22, 62, 255});
 
+    // Pre-create the day-result overlay; its text and colors are updated when a day ends.
     Entity day_complete_overlay = entity_manager.create_entity();
     component_storage.add_component<Position>(day_complete_overlay, Position{0.0f, 0.0f});
     component_storage.add_component<Size>(day_complete_overlay, Size{800.0f, 600.0f});
@@ -621,6 +631,7 @@ int main(int argc, char* argv[]) {
     Entity next_day_label = add_title_text("", 345.0f, 212.0f, 19.0f,
                                            {38, 22, 62, 255});
 
+    // Pre-create the final win and loss overlays for the end of the game.
     Entity win_overlay = entity_manager.create_entity();
     component_storage.add_component<Position>(win_overlay, Position{0.0f, 0.0f});
     component_storage.add_component<Size>(win_overlay, Size{800.0f, 600.0f});
@@ -651,6 +662,7 @@ int main(int argc, char* argv[]) {
     Entity lose_hint = add_title_text("", 275.0f, 245.0f, 15.0f,
                                       {220, 210, 230, 255});
 
+    // Begin on the title screen with gameplay labels hidden behind the overlay.
     for (const auto& [entity, content] : playing_texts) {
         auto text = component_storage.get_component<Text>(entity);
         if (text.has_value()) {
