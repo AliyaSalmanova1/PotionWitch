@@ -423,7 +423,7 @@ int main(int argc, char* argv[]) {
         add_border_piece(x + width - border_width, y, border_width, height);
     };
 
-    add_panel_border(255.0f, 530.0f, 290.0f, 62.0f);
+    // add_panel_border(255.0f, 530.0f, 290.0f, 62.0f);
     add_panel_border(25.0f, 205.0f, 510.0f, 330.0f);
     add_panel_border(545.0f, 105.0f, 230.0f, 405.0f);
 
@@ -440,6 +440,12 @@ int main(int argc, char* argv[]) {
 
     Entity first_fairy = add_fairy("MoonFairy.png", 400.0f);
     Entity second_fairy = add_fairy("FlowerFairy.png", 260.0f);
+    Entity third_fairy = add_fairy("StarFairy.png", 210.0f);
+    Entity fourth_fairy = add_fairy("ApricotFairy.png", 120.0f);
+    // The third fairy is used from Day 2 onward, so hide it until a later day is loaded.
+    component_storage.remove_component<Images>(third_fairy);
+    // The fourth fairy is only used on Day 3, so hide it until that day is loaded.
+    component_storage.remove_component<Images>(fourth_fairy);
 
     auto add_fairy_name = [&](const std::string& name, float y) {
         Entity label = entity_manager.create_entity();
@@ -453,6 +459,18 @@ int main(int argc, char* argv[]) {
 
     Entity moon_fairy_label = add_fairy_name("Moon Fairy", 375.0f);
     Entity flower_fairy_label = add_fairy_name("Flower Fairy", 235.0f);
+    Entity third_fairy_label = entity_manager.create_entity();
+    component_storage.add_component<Text>(third_fairy_label, Text{
+        "", "default.ttf", 18.0f, {255, 255, 255, 255}
+    });
+    component_storage.add_component<ScreenPosition>(third_fairy_label,
+                                                     ScreenPosition{48.0f, 190.0f});
+    Entity fourth_fairy_label = entity_manager.create_entity();
+    component_storage.add_component<Text>(fourth_fairy_label, Text{
+        "", "default.ttf", 18.0f, {255, 255, 255, 255}
+    });
+    component_storage.add_component<ScreenPosition>(fourth_fairy_label,
+                                                     ScreenPosition{48.0f, 110.0f});
 
     // Reuse these helpers to create the recipe cards and their text labels.
     auto add_recipe_card = [&](float x, float y, float width, float height) {
@@ -475,23 +493,58 @@ int main(int argc, char* argv[]) {
     };
 
     // Display each fairy's requested potion recipe in the center panel.
-    add_recipe_text("Request", 182.0f, 425.0f, 15.0f, {245, 222, 179, 255});
-    add_recipe_text("->", 220.0f, 397.0f, 24.0f, {245, 222, 179, 255});
-    add_recipe_card(275.0f, 360.0f, 255.0f, 85.0f);
-    Entity truth_potion_label = add_recipe_text("Truth Potion", 292.0f, 410.0f, 20.0f,
+    add_recipe_text("needs", 182.0f, 440.0f, 15.0f, {245, 222, 179, 255});
+  
+    add_recipe_card(275.0f, 375.0f, 255.0f, 75.0f);
+    Entity truth_potion_label = add_recipe_text("Truth Potion", 292.0f, 425.0f, 20.0f,
                                                  {185, 220, 255, 255});
-    Entity truth_recipe_label = add_recipe_text("Mirrorleaf + Moonwater", 292.0f, 382.0f,
+    Entity truth_recipe_label = add_recipe_text("Mirrorleaf + Moonwater", 292.0f, 400.0f,
                                                  15.0f, {255, 255, 255, 255});
 
-    add_recipe_text("Request", 182.0f, 295.0f, 15.0f, {245, 222, 179, 255});
-    add_recipe_text("->", 220.0f, 267.0f, 24.0f, {245, 222, 179, 255});
-    add_recipe_card(275.0f, 230.0f, 255.0f, 100.0f);
-    Entity love_potion_label = add_recipe_text("Love Potion", 292.0f, 295.0f, 20.0f,
+    add_recipe_text("needs", 182.0f, 345.0f, 15.0f, {245, 222, 179, 255});
+
+    add_recipe_card(275.0f, 280.0f, 255.0f, 75.0f);
+    Entity love_potion_label = add_recipe_text("Love Potion", 292.0f, 330.0f, 20.0f,
                                                 {255, 190, 220, 255});
-    Entity love_recipe_first_label = add_recipe_text("Rose Petal + Honey", 292.0f, 270.0f,
+    Entity love_recipe_first_label = add_recipe_text("Rose Petal + Honey", 292.0f, 305.0f,
                                                       15.0f, {255, 255, 255, 255});
-    Entity love_recipe_second_label = add_recipe_text("or Rose Petal + Moonwater", 292.0f, 248.0f,
+    Entity love_recipe_second_label = add_recipe_text("or Rose Petal + Moonwater", 292.0f, 286.0f,
                                                        15.0f, {255, 255, 255, 255});
+
+    // Day 2 enables this extra request card for the third fairy.
+    Entity third_recipe_card = entity_manager.create_entity();
+    component_storage.add_component<Position>(third_recipe_card, Position{275.0f, 205.0f});
+    component_storage.add_component<Size>(third_recipe_card, Size{255.0f, 65.0f});
+    auto add_optional_recipe_text = [&](const std::string& text, float x, float y,
+                                        float font_size, SDL_Color color) {
+        Entity label = entity_manager.create_entity();
+        component_storage.add_component<Text>(label, Text{
+            text, "default.ttf", font_size, color
+        });
+        component_storage.add_component<ScreenPosition>(label, ScreenPosition{x, y});
+        return label;
+    };
+    Entity third_request_label = add_optional_recipe_text("", 182.0f, 265.0f, 15.0f,
+                                                           {245, 222, 179, 255});
+    Entity third_request_arrow = add_optional_recipe_text("", 220.0f, 240.0f, 24.0f,
+                                                           {245, 222, 179, 255});
+    Entity third_potion_label = add_optional_recipe_text("", 292.0f, 250.0f, 20.0f,
+                                                          {230, 210, 255, 255});
+    Entity third_recipe_label = add_optional_recipe_text("", 292.0f, 225.0f, 15.0f,
+                                                          {255, 255, 255, 255});
+
+    // Day 3 enables this fourth request card for its final fairy.
+    Entity fourth_recipe_card = entity_manager.create_entity();
+    component_storage.add_component<Position>(fourth_recipe_card, Position{275.0f, 460.0f});
+    component_storage.add_component<Size>(fourth_recipe_card, Size{255.0f, 65.0f});
+    Entity fourth_request_label = add_optional_recipe_text("", 182.0f, 515.0f, 15.0f,
+                                                            {245, 222, 179, 255});
+    Entity fourth_request_arrow = add_optional_recipe_text("", 220.0f, 490.0f, 24.0f,
+                                                            {245, 222, 179, 255});
+    Entity fourth_potion_label = add_optional_recipe_text("", 292.0f, 505.0f, 20.0f,
+                                                           {255, 220, 170, 255});
+    Entity fourth_recipe_label = add_optional_recipe_text("", 292.0f, 480.0f, 15.0f,
+                                                           {255, 255, 255, 255});
 
     add_recipe_card(548.0f, 115.0f, 225.0f, 385.0f);
     add_recipe_text("Ingredients", 567.0f, 465.0f, 22.0f, {245, 222, 179, 255});
@@ -1134,18 +1187,30 @@ int main(int argc, char* argv[]) {
         std::string first_fairy_image;
         std::string second_fairy_name;
         std::string second_fairy_image;
+        std::string third_fairy_name;
+        std::string third_fairy_image;
+        bool has_third_fairy;
+        std::string fourth_fairy_name;
+        std::string fourth_fairy_image;
+        bool has_fourth_fairy;
         std::array<int, 4> ingredient_stock;
     };
 
     const std::array<DayConfig, 3> days {{
-        {"Moon Fairy", "MoonFairy.png", "Flower Fairy", "FlowerFairy.png", {2, 1, 1, 1}},
-        {"Water Fairy", "WaterFairy.png", "Lantern Fairy", "LanternFairy.png", {1, 1, 1, 1}},
-        {"Sky Fairy", "SkyFairy.png", "Purple Fairy", "PurpleFairy.png", {2, 1, 1, 1}}
+        {"Moon Fairy", "MoonFairy.png", "Flower Fairy", "FlowerFairy.png",
+            "", "", false, "", "", false, {2, 1, 1, 1}},
+        {"Water Fairy", "WaterFairy.png", "Lantern Fairy", "LanternFairy.png",
+            "Star Fairy", "StarFairy.png", true, "", "", false, {2, 1, 2, 1}},
+        {"Sky Fairy", "SkyFairy.png", "Purple Fairy", "PurpleFairy.png",
+            "Grass Fairy", "GrassFairy.png", true,
+            "Apricot Fairy", "ApricotFairy.png", true, {2, 2, 2, 2}}
     }};
 
     int current_day = 0;
-    bool moon_fairy_complete = false;
-    bool flower_fairy_complete = false;
+    bool first_fairy_complete = false;
+    bool second_fairy_complete = false;
+    bool third_fairy_complete = false;
+    bool fourth_fairy_complete = false;
 
     auto set_text = [&](Entity entity, const std::string& content) {
         auto text = component_storage.get_component<Text>(entity);
@@ -1160,6 +1225,17 @@ int main(int argc, char* argv[]) {
         }
     };
 
+    // Arrange smaller fairies as each day adds more customers to the left panel.
+    auto set_fairy_layout = [&](Entity fairy, Entity label, float fairy_y, float label_y,
+                                float size) {
+        auto position = component_storage.get_component<Position>(fairy);
+        auto fairy_size = component_storage.get_component<Size>(fairy);
+        auto label_position = component_storage.get_component<ScreenPosition>(label);
+        if (position.has_value()) position->get() = Position{48.0f, fairy_y};
+        if (fairy_size.has_value()) fairy_size->get() = Size{size, size};
+        if (label_position.has_value()) label_position->get() = ScreenPosition{48.0f, label_y};
+    };
+
     auto load_day = [&](int day_index) {
         current_day = day_index;
         const DayConfig& day = days[day_index];
@@ -1172,11 +1248,65 @@ int main(int argc, char* argv[]) {
         });
         set_text(moon_fairy_label, day.first_fairy_name);
         set_text(flower_fairy_label, day.second_fairy_name);
+        set_fairy_layout(first_fairy, moon_fairy_label,
+                         day.has_fourth_fairy ? 450.0f : (day.has_third_fairy ? 420.0f : 400.0f),
+                         day.has_fourth_fairy ? 430.0f : (day.has_third_fairy ? 400.0f : 375.0f),
+                         day.has_fourth_fairy ? 70.0f : (day.has_third_fairy ? 90.0f : 120.0f));
+        set_fairy_layout(second_fairy, flower_fairy_label,
+                         day.has_fourth_fairy ? 370.0f : (day.has_third_fairy ? 310.0f : 260.0f),
+                         day.has_fourth_fairy ? 350.0f : (day.has_third_fairy ? 290.0f : 235.0f),
+                         day.has_fourth_fairy ? 70.0f : (day.has_third_fairy ? 90.0f : 120.0f));
         set_text(truth_potion_label, "Truth Potion");
         set_text(truth_recipe_label, "Mirrorleaf + Moonwater");
         set_text(love_potion_label, "Love Potion");
         set_text(love_recipe_first_label, "Rose Petal + Honey");
-        set_text(love_recipe_second_label, "or Rose Petal + Moonwater");
+        set_text(love_recipe_second_label,
+                 day.has_third_fairy ? "" : "or Rose Petal + Moonwater");
+
+        if (day.has_third_fairy) {
+            component_storage.add_component<Images>(third_fairy, Images{
+                std::vector<std::string>{day.third_fairy_image}, 0
+            });
+            set_fairy_layout(third_fairy, third_fairy_label,
+                             day.has_fourth_fairy ? 290.0f : 210.0f,
+                             day.has_fourth_fairy ? 270.0f : 190.0f,
+                             day.has_fourth_fairy ? 70.0f : 90.0f);
+            set_text(third_fairy_label, day.third_fairy_name);
+            component_storage.add_component<Color>(third_recipe_card, Color{62, 40, 88, 255});
+            set_text(third_request_label, "needs");
+            set_text(third_potion_label, "Starlight Tonic");
+            set_text(third_recipe_label, "Rose Petal + Moonwater");
+        } else {
+            // Remove Day 2-only art and labels before showing a two-fairy day.
+            component_storage.remove_component<Images>(third_fairy);
+            component_storage.remove_component<Color>(third_recipe_card);
+            set_text(third_fairy_label, "");
+            set_text(third_request_label, "");
+            set_text(third_request_arrow, "");
+            set_text(third_potion_label, "");
+            set_text(third_recipe_label, "");
+        }
+
+        if (day.has_fourth_fairy) {
+            component_storage.add_component<Images>(fourth_fairy, Images{
+                std::vector<std::string>{day.fourth_fairy_image}, 0
+            });
+            set_fairy_layout(fourth_fairy, fourth_fairy_label, 210.0f, 190.0f, 70.0f);
+            set_text(fourth_fairy_label, day.fourth_fairy_name);
+            component_storage.add_component<Color>(fourth_recipe_card, Color{62, 40, 88, 255});
+            set_text(fourth_request_label, "needs");
+            set_text(fourth_potion_label, "Apricot Elixir");
+            set_text(fourth_recipe_label, "Honey + Mirrorleaf");
+        } else {
+            // Remove Day 3-only art and labels before showing an earlier day.
+            component_storage.remove_component<Images>(fourth_fairy);
+            component_storage.remove_component<Color>(fourth_recipe_card);
+            set_text(fourth_fairy_label, "");
+            set_text(fourth_request_label, "");
+            set_text(fourth_request_arrow, "");
+            set_text(fourth_potion_label, "");
+            set_text(fourth_recipe_label, "");
+        }
 
         for (std::size_t i = 0; i < ingredient_buttons.size(); ++i) {
             ingredient_buttons[i].stock = day.ingredient_stock[i];
@@ -1187,14 +1317,32 @@ int main(int argc, char* argv[]) {
         const std::string day_label_key = "entity.id.day_label";
         if (blackboard.has(day_label_key)) {
             set_text(blackboard.get<Entity>(day_label_key),
-                     "Day " + std::to_string(day_index + 1) + " - Help both fairies");
+                     "Day " + std::to_string(day_index + 1) + " - Help " +
+                     (day.has_fourth_fairy ? "all four fairies" :
+                      (day.has_third_fairy ? "all three fairies" : "both fairies")));
         }
 
-        moon_fairy_complete = false;
-        flower_fairy_complete = false;
+        first_fairy_complete = false;
+        second_fairy_complete = false;
+        third_fairy_complete = false;
+        fourth_fairy_complete = false;
         selected_ingredient_indices.clear();
         refresh_selected_ingredients();
         set_cauldron_status("Pick up to two ingredients.");
+    };
+
+    // These labels are not part of the normal two-fairy text list, so clear them explicitly.
+    auto hide_optional_day_text = [&]() {
+        set_text(third_fairy_label, "");
+        set_text(third_request_label, "");
+        set_text(third_request_arrow, "");
+        set_text(third_potion_label, "");
+        set_text(third_recipe_label, "");
+        set_text(fourth_fairy_label, "");
+        set_text(fourth_request_label, "");
+        set_text(fourth_request_arrow, "");
+        set_text(fourth_potion_label, "");
+        set_text(fourth_recipe_label, "");
     };
 
     auto show_day_complete = [&]() {
@@ -1204,9 +1352,16 @@ int main(int argc, char* argv[]) {
 
         component_storage.get_component<Text>(day_complete_title)->get().content =
             "Day " + std::to_string(current_day + 1) + " Complete!";
+        std::string completed_fairies = days[current_day].first_fairy_name + " and " +
+                                        days[current_day].second_fairy_name;
+        if (days[current_day].has_third_fairy) {
+            completed_fairies += " and " + days[current_day].third_fairy_name;
+        }
+        if (days[current_day].has_fourth_fairy) {
+            completed_fairies += " and " + days[current_day].fourth_fairy_name;
+        }
         component_storage.get_component<Text>(day_complete_message)->get().content =
-            days[current_day].first_fairy_name + " and " +
-            days[current_day].second_fairy_name + " have their potions.";
+            completed_fairies + " have their potions.";
         component_storage.get_component<Text>(day_complete_hint)->get().content =
             "The next day has new fairies and ingredient stock.";
         component_storage.add_component<Color>(next_day_button, Color{190, 150, 100, 255});
@@ -1218,6 +1373,7 @@ int main(int argc, char* argv[]) {
                 text->get().content.clear();
             }
         }
+        hide_optional_day_text();
     };
 
     auto show_win = [&]() {
@@ -1237,6 +1393,7 @@ int main(int argc, char* argv[]) {
                 text->get().content.clear();
             }
         }
+        hide_optional_day_text();
     };
 
     auto show_lose = [&]() {
@@ -1256,6 +1413,7 @@ int main(int argc, char* argv[]) {
                 text->get().content.clear();
             }
         }
+        hide_optional_day_text();
     };
 
     load_day(0);
@@ -1535,28 +1693,54 @@ int main(int argc, char* argv[]) {
                              (selected_ingredient_indices[0] == second &&
                               selected_ingredient_indices[1] == first));
                     };
+                    const DayConfig& day = days[current_day];
                     const bool makes_truth = has_pair(2, 3);
-                    const bool makes_love = has_pair(0, 1) || has_pair(0, 2);
+                    const bool makes_love = has_pair(0, 1) ||
+                        (!day.has_third_fairy && has_pair(0, 2));
+                    const bool makes_starlight = day.has_third_fairy && has_pair(0, 2);
+                    const bool makes_apricot = day.has_fourth_fairy && has_pair(1, 3);
                     bool brewed = false;
 
-                    if (makes_truth && !moon_fairy_complete) {
-                        moon_fairy_complete = true;
+                    if (makes_truth && !first_fairy_complete) {
+                        first_fairy_complete = true;
                         brewed = true;
                         component_storage.get_component<Text>(moon_fairy_label)->get().content =
-                            "Moon Fairy - complete";
+                            day.first_fairy_name + " - complete";
                         component_storage.get_component<Text>(truth_potion_label)->get().content =
                             "Truth Potion - done";
-                        set_cauldron_status("Truth Potion brewed for Moon Fairy!");
-                    } else if (makes_love && !flower_fairy_complete) {
-                        flower_fairy_complete = true;
+                        set_cauldron_status("Truth Potion brewed for " +
+                                            day.first_fairy_name + "!");
+                    } else if (makes_love && !second_fairy_complete) {
+                        second_fairy_complete = true;
                         brewed = true;
                         component_storage.get_component<Text>(flower_fairy_label)->get().content =
-                            "Flower Fairy - complete";
+                            day.second_fairy_name + " - complete";
                         component_storage.get_component<Text>(love_potion_label)->get().content =
                             "Love Potion - done";
-                        set_cauldron_status("Love Potion brewed for Flower Fairy!");
-                    } else if ((makes_truth && moon_fairy_complete) ||
-                               (makes_love && flower_fairy_complete)) {
+                        set_cauldron_status("Love Potion brewed for " +
+                                            day.second_fairy_name + "!");
+                    } else if (makes_starlight && !third_fairy_complete) {
+                        third_fairy_complete = true;
+                        brewed = true;
+                        component_storage.get_component<Text>(third_fairy_label)->get().content =
+                            day.third_fairy_name + " - complete";
+                        component_storage.get_component<Text>(third_potion_label)->get().content =
+                            "Starlight Tonic - done";
+                        set_cauldron_status("Starlight Tonic brewed for " +
+                                            day.third_fairy_name + "!");
+                    } else if (makes_apricot && !fourth_fairy_complete) {
+                        fourth_fairy_complete = true;
+                        brewed = true;
+                        component_storage.get_component<Text>(fourth_fairy_label)->get().content =
+                            day.fourth_fairy_name + " - complete";
+                        component_storage.get_component<Text>(fourth_potion_label)->get().content =
+                            "Apricot Elixir - done";
+                        set_cauldron_status("Apricot Elixir brewed for " +
+                                            day.fourth_fairy_name + "!");
+                    } else if ((makes_truth && first_fairy_complete) ||
+                               (makes_love && second_fairy_complete) ||
+                               (makes_starlight && third_fairy_complete) ||
+                               (makes_apricot && fourth_fairy_complete)) {
                         set_cauldron_status("That fairy already has their potion.");
                     } else {
                         set_cauldron_status("Those ingredients do not match a request.");
@@ -1575,12 +1759,27 @@ int main(int argc, char* argv[]) {
                         const bool truth_still_possible = ingredient_buttons[2].stock > 0 &&
                                                           ingredient_buttons[3].stock > 0;
                         const bool love_still_possible = ingredient_buttons[0].stock > 0 &&
-                            (ingredient_buttons[1].stock > 0 || ingredient_buttons[2].stock > 0);
+                            (ingredient_buttons[1].stock > 0 ||
+                             (!day.has_third_fairy && ingredient_buttons[2].stock > 0));
+                        const bool starlight_still_possible = ingredient_buttons[0].stock > 0 &&
+                            ingredient_buttons[2].stock > 0;
+                        const bool apricot_still_possible = ingredient_buttons[1].stock > 0 &&
+                            ingredient_buttons[3].stock > 0;
+                        const bool a_required_recipe_is_impossible =
+                            (!first_fairy_complete && !truth_still_possible) ||
+                            (!second_fairy_complete && !love_still_possible) ||
+                            (day.has_third_fairy && !third_fairy_complete &&
+                             !starlight_still_possible) ||
+                            (day.has_fourth_fairy && !fourth_fairy_complete &&
+                             !apricot_still_possible);
+                        const bool all_fairies_complete = first_fairy_complete &&
+                            second_fairy_complete &&
+                            (!day.has_third_fairy || third_fairy_complete) &&
+                            (!day.has_fourth_fairy || fourth_fairy_complete);
 
-                        if ((!moon_fairy_complete && !truth_still_possible) ||
-                            (!flower_fairy_complete && !love_still_possible)) {
+                        if (a_required_recipe_is_impossible) {
                             show_lose();
-                        } else if (moon_fairy_complete && flower_fairy_complete) {
+                        } else if (all_fairies_complete) {
                             if (current_day >= 2) {
                                 show_win();
                             } else {
