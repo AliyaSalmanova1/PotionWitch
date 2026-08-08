@@ -83,6 +83,7 @@
 #include <fstream>
 #include <filesystem>
 #include <algorithm>
+#include <nlohmann/json.hpp>
 
 // Debug infrastructure for frame dump/trace
 #include "engine/ecs/debug/json_serializer.hpp"
@@ -391,6 +392,26 @@ int main(int argc, char* argv[]) {
     std::string gamedata_path = project_paths::assets_dir() + "/GameData.json";
     load_game_data(gamedata_path, entity_manager, component_storage, blackboard);
 
+    // Read the game-specific UI layout separately so positions can be edited in JSON.
+    std::ifstream ui_file(gamedata_path);
+    nlohmann::json game_data;
+    ui_file >> game_data;
+    const auto& potion_witch_ui = game_data.at("potion_witch_ui");
+    struct UiRect {
+        float x;
+        float y;
+        float width;
+        float height;
+    };
+    const auto ui_rect = [](const nlohmann::json& data) {
+        return UiRect{
+            data.at("x").get<float>(),
+            data.at("y").get<float>(),
+            data.at("width").get<float>(),
+            data.at("height").get<float>()
+        };
+    };
+
     // --seed: board RNG + fixed timestep (must be set before initial_spawn)
     if (opts.seed.has_value()) {
         blackboard.set<int>("game.random_seed",
@@ -423,9 +444,11 @@ int main(int argc, char* argv[]) {
         add_border_piece(x + width - border_width, y, border_width, height);
     };
 
-    // add_panel_border(255.0f, 530.0f, 290.0f, 62.0f);
-    add_panel_border(25.0f, 205.0f, 510.0f, 330.0f);
-    add_panel_border(545.0f, 105.0f, 230.0f, 405.0f);
+    // Draw each outer border configured in GameData.json.
+    for (const auto& border : potion_witch_ui.at("panel_borders")) {
+        const UiRect rect = ui_rect(border);
+        add_panel_border(rect.x, rect.y, rect.width, rect.height);
+    }
 
     // Add the fairies and their labels on the left side of the game screen.
     auto add_fairy = [&](const std::string& image_filename, float y) {
@@ -493,28 +516,38 @@ int main(int argc, char* argv[]) {
     };
 
     // Display each fairy's requested potion recipe in the center panel.
-    add_recipe_text("needs", 182.0f, 440.0f, 15.0f, {245, 222, 179, 255});
+    const auto& first_day_layout = potion_witch_ui.at("fairy_layouts").at(0);
+    const UiRect truth_card = ui_rect(first_day_layout.at("first").at("request").at("card"));
+    Entity truth_request_label = add_recipe_text("needs", 182.0f, 440.0f, 15.0f,
+                                                  {245, 222, 179, 255});
   
-    add_recipe_card(275.0f, 375.0f, 255.0f, 75.0f);
+    Entity truth_recipe_card = add_recipe_card(truth_card.x, truth_card.y,
+                                                truth_card.width, truth_card.height);
     Entity truth_potion_label = add_recipe_text("Truth Potion", 292.0f, 425.0f, 20.0f,
                                                  {185, 220, 255, 255});
-    Entity truth_recipe_label = add_recipe_text("Mirrorleaf + Moonwater", 292.0f, 400.0f,
+    Entity truth_recipe_label = add_recipe_text("Mirrorleaf", 292.0f, 400.0f,
                                                  15.0f, {255, 255, 255, 255});
+    Entity truth_recipe_second_label = add_recipe_text("Moonwater", 292.0f, 378.0f,
+                                                        15.0f, {255, 255, 255, 255});
 
-    add_recipe_text("needs", 182.0f, 345.0f, 15.0f, {245, 222, 179, 255});
+    Entity love_request_label = add_recipe_text("needs", 182.0f, 345.0f, 15.0f,
+                                                 {245, 222, 179, 255});
 
-    add_recipe_card(275.0f, 280.0f, 255.0f, 75.0f);
+    const UiRect love_card = ui_rect(first_day_layout.at("second").at("request").at("card"));
+    Entity love_recipe_card = add_recipe_card(love_card.x, love_card.y,
+                                               love_card.width, love_card.height);
     Entity love_potion_label = add_recipe_text("Love Potion", 292.0f, 330.0f, 20.0f,
                                                 {255, 190, 220, 255});
-    Entity love_recipe_first_label = add_recipe_text("Rose Petal + Honey", 292.0f, 305.0f,
+    Entity love_recipe_first_label = add_recipe_text("Rose Petal", 292.0f, 305.0f,
                                                       15.0f, {255, 255, 255, 255});
-    Entity love_recipe_second_label = add_recipe_text("or Rose Petal + Moonwater", 292.0f, 286.0f,
+    Entity love_recipe_second_label = add_recipe_text("Honey or Moonwater", 292.0f, 286.0f,
                                                        15.0f, {255, 255, 255, 255});
 
     // Day 2 enables this extra request card for the third fairy.
+    const UiRect third_card {0.0f, 0.0f, 0.0f, 0.0f};
     Entity third_recipe_card = entity_manager.create_entity();
-    component_storage.add_component<Position>(third_recipe_card, Position{275.0f, 205.0f});
-    component_storage.add_component<Size>(third_recipe_card, Size{255.0f, 65.0f});
+    component_storage.add_component<Position>(third_recipe_card, Position{third_card.x, third_card.y});
+    component_storage.add_component<Size>(third_recipe_card, Size{third_card.width, third_card.height});
     auto add_optional_recipe_text = [&](const std::string& text, float x, float y,
                                         float font_size, SDL_Color color) {
         Entity label = entity_manager.create_entity();
@@ -532,11 +565,14 @@ int main(int argc, char* argv[]) {
                                                           {230, 210, 255, 255});
     Entity third_recipe_label = add_optional_recipe_text("", 292.0f, 225.0f, 15.0f,
                                                           {255, 255, 255, 255});
+    Entity third_recipe_second_label = add_optional_recipe_text("", 292.0f, 205.0f, 15.0f,
+                                                                 {255, 255, 255, 255});
 
     // Day 3 enables this fourth request card for its final fairy.
+    const UiRect fourth_card {0.0f, 0.0f, 0.0f, 0.0f};
     Entity fourth_recipe_card = entity_manager.create_entity();
-    component_storage.add_component<Position>(fourth_recipe_card, Position{275.0f, 460.0f});
-    component_storage.add_component<Size>(fourth_recipe_card, Size{255.0f, 65.0f});
+    component_storage.add_component<Position>(fourth_recipe_card, Position{fourth_card.x, fourth_card.y});
+    component_storage.add_component<Size>(fourth_recipe_card, Size{fourth_card.width, fourth_card.height});
     Entity fourth_request_label = add_optional_recipe_text("", 182.0f, 515.0f, 15.0f,
                                                             {245, 222, 179, 255});
     Entity fourth_request_arrow = add_optional_recipe_text("", 220.0f, 490.0f, 24.0f,
@@ -545,9 +581,16 @@ int main(int argc, char* argv[]) {
                                                            {255, 220, 170, 255});
     Entity fourth_recipe_label = add_optional_recipe_text("", 292.0f, 480.0f, 15.0f,
                                                            {255, 255, 255, 255});
+    Entity fourth_recipe_second_label = add_optional_recipe_text("", 292.0f, 460.0f, 15.0f,
+                                                                  {255, 255, 255, 255});
 
-    add_recipe_card(548.0f, 115.0f, 225.0f, 385.0f);
-    add_recipe_text("Ingredients", 567.0f, 465.0f, 22.0f, {245, 222, 179, 255});
+    const UiRect ingredients_panel = ui_rect(potion_witch_ui.at("ingredients_panel"));
+    add_recipe_card(ingredients_panel.x, ingredients_panel.y,
+                    ingredients_panel.width, ingredients_panel.height);
+    const auto& text_positions = potion_witch_ui.at("text_positions");
+    add_recipe_text("Ingredients", text_positions.at("ingredients_heading").at("x").get<float>(),
+                    text_positions.at("ingredients_heading").at("y").get<float>(),
+                    22.0f, {245, 222, 179, 255});
 
     // Store each shelf item so mouse input can update its stock and displayed count.
     struct IngredientButton {
@@ -555,62 +598,100 @@ int main(int argc, char* argv[]) {
         std::string image_filename;
         Entity card;
         Entity count_label;
+        float x;
         float y;
+        float width;
+        float height;
         int stock;
     };
     std::vector<IngredientButton> ingredient_buttons;
 
-    auto add_ingredient_card = [&](const std::string& name, int stock,
-                                   const std::string& image_filename, float y) {
-        Entity card = add_recipe_card(565.0f, y, 190.0f, 55.0f);
+    auto add_ingredient_card = [&](const nlohmann::json& ingredient_data) {
+        const std::string name = ingredient_data.at("name").get<std::string>();
+        const std::string image_filename = ingredient_data.at("image").get<std::string>();
+        const int stock = ingredient_data.at("stock").get<int>();
+        const UiRect card_rect = ui_rect(ingredient_data.at("card"));
+        const UiRect icon_rect = ui_rect(ingredient_data.at("icon"));
+        const auto& label_position = ingredient_data.at("label");
+        const auto& count_position = ingredient_data.at("count");
+        Entity card = add_recipe_card(card_rect.x, card_rect.y, card_rect.width, card_rect.height);
 
         Entity icon = entity_manager.create_entity();
-        component_storage.add_component<Position>(icon, Position{572.0f, y + 6.0f});
-        component_storage.add_component<Size>(icon, Size{43.0f, 43.0f});
+        component_storage.add_component<Position>(icon, Position{icon_rect.x, icon_rect.y});
+        component_storage.add_component<Size>(icon, Size{icon_rect.width, icon_rect.height});
         component_storage.add_component<Images>(icon, Images{
             std::vector<std::string>{image_filename}, 0
         });
 
-        add_recipe_text(name, 620.0f, y + 29.0f, 15.0f, {255, 255, 255, 255});
-        Entity count_label = add_recipe_text("x" + std::to_string(stock), 720.0f, y + 29.0f,
+        add_recipe_text(name, label_position.at("x").get<float>(),
+                        label_position.at("y").get<float>(), 15.0f, {255, 255, 255, 255});
+        Entity count_label = add_recipe_text("x" + std::to_string(stock),
+                                             count_position.at("x").get<float>(),
+                                             count_position.at("y").get<float>(),
                                              15.0f, {245, 222, 179, 255});
-        ingredient_buttons.push_back({name, image_filename, card, count_label, y, stock});
+        ingredient_buttons.push_back({name, image_filename, card, count_label,
+                                      card_rect.x, card_rect.y, card_rect.width,
+                                      card_rect.height, stock});
     };
 
-    add_ingredient_card("Rose Petal", 2, "RosePetal.png", 380.0f);
-    add_ingredient_card("Honey", 1, "Honey.png", 305.0f);
-    add_ingredient_card("Moonwater", 1, "Moonwater.png", 230.0f);
-    add_ingredient_card("Mirrorleaf", 1, "Mirrorleaf.png", 155.0f);
+    for (const auto& ingredient_data : potion_witch_ui.at("ingredients")) {
+        add_ingredient_card(ingredient_data);
+    }
 
     // Create the cauldron panel, selection display, and action buttons.
-    add_recipe_card(275.0f, 50.0f, 255.0f, 150.0f);
-    add_recipe_text("Cauldron", 292.0f, 180.0f, 20.0f, {245, 222, 179, 255});
-    add_recipe_text("Choose ingredients from the shelf", 292.0f, 158.0f, 13.0f,
+    const UiRect cauldron_panel = ui_rect(potion_witch_ui.at("cauldron_panel"));
+    add_recipe_card(cauldron_panel.x, cauldron_panel.y,
+                    cauldron_panel.width, cauldron_panel.height);
+    add_recipe_text("Cauldron", text_positions.at("cauldron_heading").at("x").get<float>(),
+                    text_positions.at("cauldron_heading").at("y").get<float>(),
+                    20.0f, {245, 222, 179, 255});
+    add_recipe_text("Choose ingredients from the shelf",
+                    text_positions.at("cauldron_hint").at("x").get<float>(),
+                    text_positions.at("cauldron_hint").at("y").get<float>(), 13.0f,
                     {220, 210, 230, 255});
 
+    const UiRect cauldron_rect = ui_rect(potion_witch_ui.at("cauldron"));
     Entity cauldron = entity_manager.create_entity();
-    component_storage.add_component<Position>(cauldron, Position{345.0f, 60.0f});
-    component_storage.add_component<Size>(cauldron, Size{115.0f, 90.0f});
+    component_storage.add_component<Position>(cauldron, Position{cauldron_rect.x, cauldron_rect.y});
+    component_storage.add_component<Size>(cauldron, Size{cauldron_rect.width, cauldron_rect.height});
     component_storage.add_component<Images>(cauldron, Images{
         std::vector<std::string>{"cauldron.png"}, 0
     });
 
-    Entity selected_text = add_recipe_text("Selected: none", 292.0f, 135.0f, 14.0f,
+    Entity selected_text = add_recipe_text("Selected: none",
+                                           text_positions.at("selected").at("x").get<float>(),
+                                           text_positions.at("selected").at("y").get<float>(), 14.0f,
                                            {245, 222, 179, 255});
-    Entity status_text = add_recipe_text("Pick up to two ingredients.", 292.0f, 62.0f, 13.0f,
+    Entity status_text = add_recipe_text("Pick up to two ingredients.",
+                                         text_positions.at("status").at("x").get<float>(),
+                                         text_positions.at("status").at("y").get<float>(), 13.0f,
                                          {220, 210, 230, 255});
-    add_recipe_card(282.0f, 91.0f, 58.0f, 32.0f);
-    add_recipe_text("Clear", 293.0f, 101.0f, 13.0f, {245, 222, 179, 255});
-    add_recipe_card(465.0f, 91.0f, 55.0f, 32.0f);
-    add_recipe_text("Brew", 475.0f, 101.0f, 13.0f, {245, 222, 179, 255});
+    const UiRect clear_button_rect = ui_rect(potion_witch_ui.at("clear_button"));
+    add_recipe_card(clear_button_rect.x, clear_button_rect.y,
+                    clear_button_rect.width, clear_button_rect.height);
+    add_recipe_text("Clear", text_positions.at("clear_label").at("x").get<float>(),
+                    text_positions.at("clear_label").at("y").get<float>(), 13.0f,
+                    {245, 222, 179, 255});
+    const UiRect brew_button_rect = ui_rect(potion_witch_ui.at("brew_button"));
+    add_recipe_card(brew_button_rect.x, brew_button_rect.y,
+                    brew_button_rect.width, brew_button_rect.height);
+    add_recipe_text("Brew", text_positions.at("brew_label").at("x").get<float>(),
+                    text_positions.at("brew_label").at("y").get<float>(), 13.0f,
+                    {245, 222, 179, 255});
 
     std::array<Entity, 2> selected_icon_entities {
         entity_manager.create_entity(), entity_manager.create_entity()
     };
-    component_storage.add_component<Position>(selected_icon_entities[0], Position{375.0f, 112.0f});
-    component_storage.add_component<Size>(selected_icon_entities[0], Size{32.0f, 32.0f});
-    component_storage.add_component<Position>(selected_icon_entities[1], Position{415.0f, 112.0f});
-    component_storage.add_component<Size>(selected_icon_entities[1], Size{32.0f, 32.0f});
+    const UiRect first_selected_icon = ui_rect(potion_witch_ui.at("selected_icons").at(0));
+    const UiRect second_selected_icon = ui_rect(potion_witch_ui.at("selected_icons").at(1));
+    component_storage.add_component<Position>(selected_icon_entities[0],
+                                              Position{first_selected_icon.x, first_selected_icon.y});
+    component_storage.add_component<Size>(selected_icon_entities[0],
+                                          Size{first_selected_icon.width, first_selected_icon.height});
+    component_storage.add_component<Position>(selected_icon_entities[1],
+                                              Position{second_selected_icon.x, second_selected_icon.y});
+    component_storage.add_component<Size>(selected_icon_entities[1],
+                                          Size{second_selected_icon.width, second_selected_icon.height});
     std::vector<int> selected_ingredient_indices;
 
     // Hide labels loaded from GameData while the title screen is visible.
@@ -1225,20 +1306,53 @@ int main(int argc, char* argv[]) {
         }
     };
 
-    // Arrange smaller fairies as each day adds more customers to the left panel.
-    auto set_fairy_layout = [&](Entity fairy, Entity label, float fairy_y, float label_y,
-                                float size) {
+    // Apply the sprite and label positions configured for each fairy in GameData.json.
+    auto set_fairy_layout = [&](Entity fairy, Entity label, const nlohmann::json& layout) {
+        const UiRect sprite = ui_rect(layout.at("sprite"));
+        const auto& label_data = layout.at("label");
         auto position = component_storage.get_component<Position>(fairy);
         auto fairy_size = component_storage.get_component<Size>(fairy);
         auto label_position = component_storage.get_component<ScreenPosition>(label);
-        if (position.has_value()) position->get() = Position{48.0f, fairy_y};
-        if (fairy_size.has_value()) fairy_size->get() = Size{size, size};
-        if (label_position.has_value()) label_position->get() = ScreenPosition{48.0f, label_y};
+        if (position.has_value()) position->get() = Position{sprite.x, sprite.y};
+        if (fairy_size.has_value()) fairy_size->get() = Size{sprite.width, sprite.height};
+        if (label_position.has_value()) {
+            label_position->get() = ScreenPosition{
+                label_data.at("x").get<float>(), label_data.at("y").get<float>()
+            };
+        }
+    };
+
+    // Keep a fairy's needs label and potion card directly beneath that fairy.
+    auto set_request_layout = [&](Entity card, Entity needs_label, Entity potion_label,
+                                  Entity recipe_label, Entity recipe_second_label,
+                                  const nlohmann::json& layout) {
+        const auto& request = layout.at("request");
+        const UiRect card_rect = ui_rect(request.at("card"));
+        const auto set_label_position = [&](Entity entity, const nlohmann::json& position) {
+            auto screen_position = component_storage.get_component<ScreenPosition>(entity);
+            if (screen_position.has_value()) {
+                screen_position->get() = ScreenPosition{
+                    position.at("x").get<float>(), position.at("y").get<float>()
+                };
+            }
+        };
+
+        auto card_position = component_storage.get_component<Position>(card);
+        auto card_size = component_storage.get_component<Size>(card);
+        if (card_position.has_value()) card_position->get() = Position{card_rect.x, card_rect.y};
+        if (card_size.has_value()) card_size->get() = Size{card_rect.width, card_rect.height};
+        set_label_position(needs_label, request.at("needs"));
+        set_label_position(potion_label, request.at("potion"));
+        set_label_position(recipe_label, request.at("recipe"));
+        if (request.contains("recipe_second")) {
+            set_label_position(recipe_second_label, request.at("recipe_second"));
+        }
     };
 
     auto load_day = [&](int day_index) {
         current_day = day_index;
         const DayConfig& day = days[day_index];
+        const auto& fairy_layouts = potion_witch_ui.at("fairy_layouts").at(day_index);
 
         component_storage.add_component<Images>(first_fairy, Images{
             std::vector<std::string>{day.first_fairy_image}, 0
@@ -1248,34 +1362,36 @@ int main(int argc, char* argv[]) {
         });
         set_text(moon_fairy_label, day.first_fairy_name);
         set_text(flower_fairy_label, day.second_fairy_name);
-        set_fairy_layout(first_fairy, moon_fairy_label,
-                         day.has_fourth_fairy ? 450.0f : (day.has_third_fairy ? 420.0f : 400.0f),
-                         day.has_fourth_fairy ? 430.0f : (day.has_third_fairy ? 400.0f : 375.0f),
-                         day.has_fourth_fairy ? 70.0f : (day.has_third_fairy ? 90.0f : 120.0f));
-        set_fairy_layout(second_fairy, flower_fairy_label,
-                         day.has_fourth_fairy ? 370.0f : (day.has_third_fairy ? 310.0f : 260.0f),
-                         day.has_fourth_fairy ? 350.0f : (day.has_third_fairy ? 290.0f : 235.0f),
-                         day.has_fourth_fairy ? 70.0f : (day.has_third_fairy ? 90.0f : 120.0f));
+        set_fairy_layout(first_fairy, moon_fairy_label, fairy_layouts.at("first"));
+        set_fairy_layout(second_fairy, flower_fairy_label, fairy_layouts.at("second"));
+        set_request_layout(truth_recipe_card, truth_request_label, truth_potion_label,
+                           truth_recipe_label, truth_recipe_second_label,
+                           fairy_layouts.at("first"));
+        set_request_layout(love_recipe_card, love_request_label, love_potion_label,
+                   love_recipe_first_label, love_recipe_second_label,
+                   fairy_layouts.at("second"));
         set_text(truth_potion_label, "Truth Potion");
-        set_text(truth_recipe_label, "Mirrorleaf + Moonwater");
+        set_text(truth_recipe_label, "Mirrorleaf");
+        set_text(truth_recipe_second_label, "Moonwater");
         set_text(love_potion_label, "Love Potion");
-        set_text(love_recipe_first_label, "Rose Petal + Honey");
+        set_text(love_recipe_first_label, "Rose Petal");
         set_text(love_recipe_second_label,
-                 day.has_third_fairy ? "" : "or Rose Petal + Moonwater");
+             day.has_third_fairy ? "Honey" : "Honey or Moonwater");
 
         if (day.has_third_fairy) {
             component_storage.add_component<Images>(third_fairy, Images{
                 std::vector<std::string>{day.third_fairy_image}, 0
             });
-            set_fairy_layout(third_fairy, third_fairy_label,
-                             day.has_fourth_fairy ? 290.0f : 210.0f,
-                             day.has_fourth_fairy ? 270.0f : 190.0f,
-                             day.has_fourth_fairy ? 70.0f : 90.0f);
+            set_fairy_layout(third_fairy, third_fairy_label, fairy_layouts.at("third"));
+            set_request_layout(third_recipe_card, third_request_label, third_potion_label,
+                               third_recipe_label, third_recipe_second_label,
+                               fairy_layouts.at("third"));
             set_text(third_fairy_label, day.third_fairy_name);
             component_storage.add_component<Color>(third_recipe_card, Color{62, 40, 88, 255});
             set_text(third_request_label, "needs");
             set_text(third_potion_label, "Starlight Tonic");
-            set_text(third_recipe_label, "Rose Petal + Moonwater");
+            set_text(third_recipe_label, "Rose Petal");
+            set_text(third_recipe_second_label, "Moonwater");
         } else {
             // Remove Day 2-only art and labels before showing a two-fairy day.
             component_storage.remove_component<Images>(third_fairy);
@@ -1285,18 +1401,23 @@ int main(int argc, char* argv[]) {
             set_text(third_request_arrow, "");
             set_text(third_potion_label, "");
             set_text(third_recipe_label, "");
+            set_text(third_recipe_second_label, "");
         }
 
         if (day.has_fourth_fairy) {
             component_storage.add_component<Images>(fourth_fairy, Images{
                 std::vector<std::string>{day.fourth_fairy_image}, 0
             });
-            set_fairy_layout(fourth_fairy, fourth_fairy_label, 210.0f, 190.0f, 70.0f);
+            set_fairy_layout(fourth_fairy, fourth_fairy_label, fairy_layouts.at("fourth"));
+            set_request_layout(fourth_recipe_card, fourth_request_label, fourth_potion_label,
+                               fourth_recipe_label, fourth_recipe_second_label,
+                               fairy_layouts.at("fourth"));
             set_text(fourth_fairy_label, day.fourth_fairy_name);
             component_storage.add_component<Color>(fourth_recipe_card, Color{62, 40, 88, 255});
             set_text(fourth_request_label, "needs");
             set_text(fourth_potion_label, "Apricot Elixir");
-            set_text(fourth_recipe_label, "Honey + Mirrorleaf");
+            set_text(fourth_recipe_label, "Honey");
+            set_text(fourth_recipe_second_label, "Mirrorleaf");
         } else {
             // Remove Day 3-only art and labels before showing an earlier day.
             component_storage.remove_component<Images>(fourth_fairy);
@@ -1306,6 +1427,7 @@ int main(int argc, char* argv[]) {
             set_text(fourth_request_arrow, "");
             set_text(fourth_potion_label, "");
             set_text(fourth_recipe_label, "");
+            set_text(fourth_recipe_second_label, "");
         }
 
         for (std::size_t i = 0; i < ingredient_buttons.size(); ++i) {
@@ -1338,11 +1460,13 @@ int main(int argc, char* argv[]) {
         set_text(third_request_arrow, "");
         set_text(third_potion_label, "");
         set_text(third_recipe_label, "");
+        set_text(third_recipe_second_label, "");
         set_text(fourth_fairy_label, "");
         set_text(fourth_request_label, "");
         set_text(fourth_request_arrow, "");
         set_text(fourth_potion_label, "");
         set_text(fourth_recipe_label, "");
+        set_text(fourth_recipe_second_label, "");
     };
 
     auto show_day_complete = [&]() {
@@ -1417,6 +1541,13 @@ int main(int argc, char* argv[]) {
     };
 
     load_day(0);
+
+    // load_day populates gameplay labels, but the initial title screen must be
+    // the only visible UI until the player selects Start Game.
+    for (const auto& [entity, content] : playing_texts) {
+        set_text(entity, "");
+    }
+    hide_optional_day_text();
 
     // === Main Loop ===
 
@@ -1678,11 +1809,13 @@ int main(int argc, char* argv[]) {
                        mouse_y >= y && mouse_y <= y + height;
             };
 
-            if (clicked_box(282.0, 91.0, 58.0, 32.0)) {
+            if (clicked_box(clear_button_rect.x, clear_button_rect.y,
+                            clear_button_rect.width, clear_button_rect.height)) {
                 selected_ingredient_indices.clear();
                 refresh_selected_ingredients();
                 set_cauldron_status("Cauldron cleared.");
-            } else if (clicked_box(465.0, 91.0, 55.0, 32.0)) {
+            } else if (clicked_box(brew_button_rect.x, brew_button_rect.y,
+                                   brew_button_rect.width, brew_button_rect.height)) {
                 if (selected_ingredient_indices.empty()) {
                     set_cauldron_status("Choose ingredients before brewing.");
                 } else {
@@ -1791,7 +1924,8 @@ int main(int argc, char* argv[]) {
             } else {
                 for (std::size_t i = 0; i < ingredient_buttons.size(); ++i) {
                     const auto& ingredient = ingredient_buttons[i];
-                    if (!clicked_box(565.0, ingredient.y, 190.0, 55.0)) continue;
+                    if (!clicked_box(ingredient.x, ingredient.y,
+                                     ingredient.width, ingredient.height)) continue;
 
                     auto selected = std::find(selected_ingredient_indices.begin(),
                                               selected_ingredient_indices.end(),
