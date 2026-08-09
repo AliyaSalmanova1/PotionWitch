@@ -908,12 +908,19 @@ int main(int argc, char* argv[]) {
     component_storage.add_component<Position>(lose_panel, Position{175.0f, 155.0f});
     component_storage.add_component<Size>(lose_panel, Size{450.0f, 280.0f});
 
-    Entity lose_title = add_title_text("", 305.0f, 350.0f, 38.0f,
+    Entity lose_title = add_title_text("", 265.0f, 350.0f, 38.0f,
                                        {245, 190, 190, 255});
-    Entity lose_message = add_title_text("", 245.0f, 295.0f, 18.0f,
+    Entity lose_message = add_title_text("", 275.0f, 295.0f, 16.0f,
                                          {220, 210, 230, 255});
-    Entity lose_hint = add_title_text("", 275.0f, 245.0f, 15.0f,
+    Entity lose_message_second = add_title_text("", 330.0f, 270.0f, 16.0f,
+                                                {220, 210, 230, 255});
+    Entity lose_hint = add_title_text("", 275.0f, 235.0f, 15.0f,
                                       {220, 210, 230, 255});
+    Entity start_over_button = entity_manager.create_entity();
+    component_storage.add_component<Position>(start_over_button, Position{310.0f, 175.0f});
+    component_storage.add_component<Size>(start_over_button, Size{180.0f, 45.0f});
+    Entity start_over_label = add_title_text("", 355.0f, 190.0f, 19.0f,
+                                             {38, 22, 62, 255});
 
     // Begin on the title screen with gameplay labels hidden behind the overlay.
     for (const auto& [entity, content] : playing_texts) {
@@ -1697,9 +1704,13 @@ int main(int argc, char* argv[]) {
 
         component_storage.get_component<Text>(lose_title)->get().content = "No Potion Left";
         component_storage.get_component<Text>(lose_message)->get().content =
-            "The remaining ingredients cannot help every fairy.";
+            "The remaining ingredients cannot";
+        component_storage.get_component<Text>(lose_message_second)->get().content =
+            "help every fairy.";
         component_storage.get_component<Text>(lose_hint)->get().content =
             "Try a different recipe next time.";
+        component_storage.add_component<Color>(start_over_button, Color{190, 150, 100, 255});
+        component_storage.get_component<Text>(start_over_label)->get().content = "Start Over";
 
         for (const auto& [entity, content] : playing_texts) {
             auto text = component_storage.get_component<Text>(entity);
@@ -1986,6 +1997,30 @@ int main(int argc, char* argv[]) {
                 load_day(0);
                 // A replay starts with no selected card; consume the button
                 // click before the playing-state handler can inspect it.
+                blackboard.set("mouse.clicked", false);
+            }
+        }
+
+        if (blackboard.get_or<std::string>("potion_witch.state", "title") == "lose" &&
+            blackboard.get_or<bool>("mouse.clicked", false)) {
+            const double mouse_x = blackboard.get_or<double>("mouse.x", 0.0);
+            const double mouse_y = blackboard.get_or<double>("mouse.y", 0.0);
+            const bool clicked_start_over = mouse_x >= 310.0 && mouse_x <= 490.0 &&
+                                            mouse_y >= 175.0 && mouse_y <= 220.0;
+
+            if (clicked_start_over) {
+                blackboard.set<std::string>("potion_witch.state", "playing");
+                component_storage.remove_component<Color>(lose_overlay);
+                component_storage.remove_component<Color>(lose_panel);
+                component_storage.remove_component<Color>(start_over_button);
+                set_text(lose_title, "");
+                set_text(lose_message, "");
+                set_text(lose_message_second, "");
+                set_text(lose_hint, "");
+                set_text(start_over_label, "");
+                restore_playing_text();
+                load_day(0);
+                // Consume the overlay click before the gameplay input system runs.
                 blackboard.set("mouse.clicked", false);
             }
         }
