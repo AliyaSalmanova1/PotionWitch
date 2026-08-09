@@ -1296,6 +1296,7 @@ int main(int argc, char* argv[]) {
 
     std::array<std::string, 4> active_potion_names;
     std::array<std::vector<std::array<int, 2>>, 4> active_recipe_options;
+    std::array<const nlohmann::json*, 4> active_cards {};
     int current_card_variation = 0;
 
     struct PotionRequest {
@@ -1432,6 +1433,7 @@ int main(int argc, char* argv[]) {
         for (std::size_t i = 0; i < active_recipe_options.size(); ++i) {
             active_potion_names[i].clear();
             active_recipe_options[i].clear();
+            active_cards[i] = nullptr;
         }
         const auto ingredient_index = [](const std::string& ingredient) {
             if (ingredient == "Rose Petal") return 0;
@@ -1439,13 +1441,31 @@ int main(int argc, char* argv[]) {
             if (ingredient == "Moonwater") return 2;
             return 3;  // Mirrorleaf
         };
+        // Cards may be listed in any order in JSON. fairy_index maps each
+        // definition back to its fairy/request slot before rendering or input.
         for (std::size_t i = 0; i < cards.size(); ++i) {
-            active_potion_names[i] = cards.at(i).at("potion").get<std::string>();
-            for (const auto& option : cards.at(i).at("options")) {
-                active_recipe_options[i].push_back({
+            const auto& card_data = cards.at(i);
+            const std::size_t fairy_index = card_data.at("fairy_index").get<std::size_t>();
+            if (fairy_index >= active_cards.size()) {
+                throw std::runtime_error("Card variation has an invalid fairy_index");
+            }
+            if (active_cards[fairy_index]) {
+                throw std::runtime_error("Card variation has a duplicate fairy_index");
+            }
+            active_cards.at(fairy_index) = &card_data;
+            active_potion_names[fairy_index] = card_data.at("potion").get<std::string>();
+            for (const auto& option : card_data.at("options")) {
+                active_recipe_options[fairy_index].push_back({
                     ingredient_index(option.at(0).get<std::string>()),
                     ingredient_index(option.at(1).get<std::string>())
                 });
+            }
+        }
+        const std::size_t active_fairy_count = day.has_fourth_fairy ? 4 :
+                                               (day.has_third_fairy ? 3 : 2);
+        for (std::size_t i = 0; i < active_fairy_count; ++i) {
+            if (!active_cards[i]) {
+                throw std::runtime_error("Card variation is missing an active fairy card");
             }
         }
 
@@ -1481,14 +1501,14 @@ int main(int argc, char* argv[]) {
                    fairy_layouts.at("second"));
         set_text(truth_request_label, "needs");
         set_text(truth_potion_label, active_potion_names[0]);
-        set_text(truth_recipe_label, cards.at(0).at("recipe").get<std::string>());
-        set_text(truth_recipe_second_label, cards.at(0).at("recipe_second").get<std::string>());
-        set_text(truth_recipe_third_label, cards.at(0).value("recipe_third", ""));
+        set_text(truth_recipe_label, active_cards[0]->at("recipe").get<std::string>());
+        set_text(truth_recipe_second_label, active_cards[0]->at("recipe_second").get<std::string>());
+        set_text(truth_recipe_third_label, active_cards[0]->value("recipe_third", ""));
         set_text(love_request_label, "needs");
         set_text(love_potion_label, active_potion_names[1]);
-        set_text(love_recipe_first_label, cards.at(1).at("recipe").get<std::string>());
-        set_text(love_recipe_second_label, cards.at(1).at("recipe_second").get<std::string>());
-        set_text(love_recipe_third_label, cards.at(1).value("recipe_third", ""));
+        set_text(love_recipe_first_label, active_cards[1]->at("recipe").get<std::string>());
+        set_text(love_recipe_second_label, active_cards[1]->at("recipe_second").get<std::string>());
+        set_text(love_recipe_third_label, active_cards[1]->value("recipe_third", ""));
 
         if (day.has_third_fairy) {
             component_storage.add_component<Images>(third_fairy, Images{
@@ -1503,9 +1523,9 @@ int main(int argc, char* argv[]) {
             component_storage.add_component<Color>(third_recipe_card, Color{62, 40, 88, 255});
             set_text(third_request_label, "needs");
             set_text(third_potion_label, active_potion_names[2]);
-            set_text(third_recipe_label, cards.at(2).at("recipe").get<std::string>());
-            set_text(third_recipe_second_label, cards.at(2).at("recipe_second").get<std::string>());
-            set_text(third_recipe_third_label, cards.at(2).value("recipe_third", ""));
+            set_text(third_recipe_label, active_cards[2]->at("recipe").get<std::string>());
+            set_text(third_recipe_second_label, active_cards[2]->at("recipe_second").get<std::string>());
+            set_text(third_recipe_third_label, active_cards[2]->value("recipe_third", ""));
         } else {
             // Remove Day 2-only art and labels before showing a two-fairy day.
             component_storage.remove_component<Images>(third_fairy);
@@ -1532,9 +1552,9 @@ int main(int argc, char* argv[]) {
             component_storage.add_component<Color>(fourth_recipe_card, Color{62, 40, 88, 255});
             set_text(fourth_request_label, "needs");
             set_text(fourth_potion_label, active_potion_names[3]);
-            set_text(fourth_recipe_label, cards.at(3).at("recipe").get<std::string>());
-            set_text(fourth_recipe_second_label, cards.at(3).at("recipe_second").get<std::string>());
-            set_text(fourth_recipe_third_label, cards.at(3).value("recipe_third", ""));
+            set_text(fourth_recipe_label, active_cards[3]->at("recipe").get<std::string>());
+            set_text(fourth_recipe_second_label, active_cards[3]->at("recipe_second").get<std::string>());
+            set_text(fourth_recipe_third_label, active_cards[3]->value("recipe_third", ""));
         } else {
             // Remove Day 3-only art and labels before showing an earlier day.
             component_storage.remove_component<Images>(fourth_fairy);
