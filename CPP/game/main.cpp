@@ -1853,6 +1853,10 @@ int main(int argc, char* argv[]) {
                         text->get().content = content;
                     }
                 }
+                // The start button overlaps the expanded request-card area.
+                // Consume its click so no card is selected until the player
+                // explicitly clicks that card.
+                blackboard.set("mouse.clicked", false);
             }
         }
 
@@ -1874,6 +1878,9 @@ int main(int argc, char* argv[]) {
                 set_text(next_day_label, "");
                 restore_playing_text();
                 load_day(current_day + 1);
+                // Do not let the click that advanced the day also select a
+                // newly created request card in the playing-state handler.
+                blackboard.set("mouse.clicked", false);
             }
         }
 
@@ -1897,6 +1904,9 @@ int main(int argc, char* argv[]) {
                 current_card_variation = (current_card_variation + 1) %
                     static_cast<int>(potion_witch_card_variations.size());
                 load_day(0);
+                // A replay starts with no selected card; consume the button
+                // click before the playing-state handler can inspect it.
+                blackboard.set("mouse.clicked", false);
             }
         }
 
