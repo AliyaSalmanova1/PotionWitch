@@ -84,6 +84,7 @@
 #include "potion_input_system.hpp"
 #include "potion_brewing_system.hpp"
 #include "potion_ui_system.hpp"
+#include "potion_menu_system.hpp"
 #include <fstream>
 #include <filesystem>
 #include <algorithm>
@@ -393,6 +394,7 @@ int main(int argc, char* argv[]) {
     PotionInputSystem potion_input_system;
     PotionBrewingSystem potion_brewing_system;
     PotionUiSystem potion_ui_system;
+    PotionMenuSystem potion_menu_system;
     const bool show_match3_board = false;
 
     // Load entities from GameData.json
@@ -1717,6 +1719,18 @@ int main(int argc, char* argv[]) {
     }
     hide_optional_day_text();
 
+    potion_menu_system.configure(PotionMenuEntities{
+        title_overlay, title_panel, title_witch,
+        title_name, title_subtitle, title_help, start_button, start_label,
+        instructions_button, instructions_label, credits_button, credits_label,
+        instructions_title, instructions_step_one, instructions_step_two,
+        instructions_step_three, instructions_step_four, instructions_warning,
+        instructions_back_button, instructions_back_label,
+        credits_title, credits_gameplay, credits_art, credits_starter,
+        credits_course, credits_back_button, credits_back_label,
+        playing_texts
+    });
+
     // === Main Loop ===
 
     bool running = true;
@@ -1918,167 +1932,9 @@ int main(int argc, char* argv[]) {
             }
         }
 
-        if (blackboard.get_or<std::string>("potion_witch.state", "title") == "title" &&
-            blackboard.get_or<bool>("mouse.clicked", false)) {
-            const double mouse_x = blackboard.get_or<double>("mouse.x", 0.0);
-            const double mouse_y = blackboard.get_or<double>("mouse.y", 0.0);
-            const bool clicked_start = mouse_x >= 310.0 && mouse_x <= 490.0 &&
-                                       mouse_y >= 205.0 && mouse_y <= 257.0;
-            const bool clicked_instructions = mouse_x >= 310.0 && mouse_x <= 490.0 &&
-                mouse_y >= 162.0 && mouse_y <= 196.0;
-            const bool clicked_credits = mouse_x >= 310.0 && mouse_x <= 490.0 &&
-                mouse_y >= 120.0 && mouse_y <= 154.0;
-
-            if (clicked_start) {
-                blackboard.set<std::string>("potion_witch.state", "playing");
-                component_storage.remove_component<Color>(title_overlay);
-                component_storage.remove_component<Color>(title_panel);
-                component_storage.remove_component<Color>(start_button);
-                component_storage.remove_component<Color>(instructions_button);
-                component_storage.remove_component<Color>(credits_button);
-                component_storage.remove_component<Images>(title_witch);
-
-                for (Entity title_text : {title_name, title_subtitle, title_help, start_label,
-                                          instructions_label, credits_label}) {
-                    auto text = component_storage.get_component<Text>(title_text);
-                    if (text.has_value()) {
-                        text->get().content.clear();
-                    }
-                }
-
-                for (const auto& [entity, content] : playing_texts) {
-                    auto text = component_storage.get_component<Text>(entity);
-                    if (text.has_value()) {
-                        text->get().content = content;
-                    }
-                }
-                // The start button overlaps the expanded request-card area.
-                // Consume its click so no card is selected until the player
-                // explicitly clicks that card.
-                blackboard.set("mouse.clicked", false);
-            } else if (clicked_instructions) {
-                blackboard.set<std::string>("potion_witch.state", "instructions");
-                component_storage.remove_component<Color>(start_button);
-                component_storage.remove_component<Color>(instructions_button);
-                component_storage.remove_component<Color>(credits_button);
-                component_storage.remove_component<Images>(title_witch);
-
-                for (Entity title_text : {title_name, title_subtitle, title_help, start_label,
-                                          instructions_label, credits_label}) {
-                    component_storage.get_component<Text>(title_text)->get().content.clear();
-                }
-
-                component_storage.get_component<Text>(instructions_title)->get().content =
-                    "How to Play";
-                component_storage.get_component<Text>(instructions_step_one)->get().content =
-                    "1. Read each fairy's potion card.";
-                component_storage.get_component<Text>(instructions_step_two)->get().content =
-                    "2. Select up to two ingredients.";
-                component_storage.get_component<Text>(instructions_step_three)->get().content =
-                    "3. Press Brew to make a potion.";
-                component_storage.get_component<Text>(instructions_step_four)->get().content =
-                    "4. Save enough ingredients for everyone.";
-                component_storage.get_component<Text>(instructions_warning)->get().content =
-                    "A bad choice can make a request impossible.";
-                component_storage.add_component<Color>(instructions_back_button,
-                                                        Color{190, 150, 100, 255});
-                component_storage.get_component<Text>(instructions_back_label)->get().content = "Back";
-                blackboard.set("mouse.clicked", false);
-            } else if (clicked_credits) {
-                blackboard.set<std::string>("potion_witch.state", "credits");
-                component_storage.remove_component<Color>(start_button);
-                component_storage.remove_component<Color>(instructions_button);
-                component_storage.remove_component<Color>(credits_button);
-                component_storage.remove_component<Images>(title_witch);
-
-                for (Entity title_text : {title_name, title_subtitle, title_help, start_label,
-                                          instructions_label, credits_label}) {
-                    component_storage.get_component<Text>(title_text)->get().content.clear();
-                }
-
-                component_storage.get_component<Text>(credits_title)->get().content = "Credits";
-                component_storage.get_component<Text>(credits_gameplay)->get().content =
-                    "Gameplay by Aliya Salmanova";
-                component_storage.get_component<Text>(credits_art)->get().content =
-                    "Art Assets made with AI";
-                component_storage.get_component<Text>(credits_starter)->get().content =
-                    "Starter code from Northeastern's";
-                component_storage.get_component<Text>(credits_course)->get().content =
-                    "Building Game Engines Course";
-                component_storage.add_component<Color>(credits_back_button,
-                                                        Color{190, 150, 100, 255});
-                component_storage.get_component<Text>(credits_back_label)->get().content = "Back";
-                blackboard.set("mouse.clicked", false);
-            }
-        }
-
-        if (blackboard.get_or<std::string>("potion_witch.state", "title") == "instructions" &&
-            blackboard.get_or<bool>("mouse.clicked", false)) {
-            const double mouse_x = blackboard.get_or<double>("mouse.x", 0.0);
-            const double mouse_y = blackboard.get_or<double>("mouse.y", 0.0);
-            const bool clicked_back = mouse_x >= 310.0 && mouse_x <= 490.0 &&
-                                      mouse_y >= 172.0 && mouse_y <= 210.0;
-
-            if (clicked_back) {
-                blackboard.set<std::string>("potion_witch.state", "title");
-                component_storage.remove_component<Color>(instructions_back_button);
-                for (Entity instructions_text : {instructions_title, instructions_step_one,
-                                                 instructions_step_two, instructions_step_three,
-                                                 instructions_step_four, instructions_warning,
-                                                 instructions_back_label}) {
-                    component_storage.get_component<Text>(instructions_text)->get().content.clear();
-                }
-
-                component_storage.add_component<Color>(start_button, Color{190, 150, 100, 255});
-                component_storage.add_component<Color>(instructions_button, Color{140, 104, 160, 255});
-                component_storage.add_component<Color>(credits_button, Color{99, 72, 128, 255});
-                component_storage.add_component<Images>(title_witch, Images{
-                    std::vector<std::string>{"witch.png"}, 0
-                });
-                component_storage.get_component<Text>(title_name)->get().content = "Potion Witch";
-                component_storage.get_component<Text>(title_subtitle)->get().content =
-                    "Brew potions for waiting fairies";
-                component_storage.get_component<Text>(title_help)->get().content =
-                    "Choose ingredients carefully to help everyone.";
-                component_storage.get_component<Text>(start_label)->get().content = "Start Game";
-                component_storage.get_component<Text>(instructions_label)->get().content = "Instructions";
-                component_storage.get_component<Text>(credits_label)->get().content = "Credits";
-                blackboard.set("mouse.clicked", false);
-            }
-        }
-
-        if (blackboard.get_or<std::string>("potion_witch.state", "title") == "credits" &&
-            blackboard.get_or<bool>("mouse.clicked", false)) {
-            const double mouse_x = blackboard.get_or<double>("mouse.x", 0.0);
-            const double mouse_y = blackboard.get_or<double>("mouse.y", 0.0);
-            const bool clicked_back = mouse_x >= 310.0 && mouse_x <= 490.0 &&
-                                      mouse_y >= 145.0 && mouse_y <= 183.0;
-
-            if (clicked_back) {
-                blackboard.set<std::string>("potion_witch.state", "title");
-                component_storage.remove_component<Color>(credits_back_button);
-                for (Entity credits_text : {credits_title, credits_gameplay, credits_art,
-                                            credits_starter, credits_course, credits_back_label}) {
-                    component_storage.get_component<Text>(credits_text)->get().content.clear();
-                }
-
-                component_storage.add_component<Color>(start_button, Color{190, 150, 100, 255});
-                component_storage.add_component<Color>(instructions_button, Color{140, 104, 160, 255});
-                component_storage.add_component<Color>(credits_button, Color{99, 72, 128, 255});
-                component_storage.add_component<Images>(title_witch, Images{
-                    std::vector<std::string>{"witch.png"}, 0
-                });
-                component_storage.get_component<Text>(title_name)->get().content = "Potion Witch";
-                component_storage.get_component<Text>(title_subtitle)->get().content =
-                    "Brew potions for waiting fairies";
-                component_storage.get_component<Text>(title_help)->get().content =
-                    "Choose ingredients carefully to help everyone.";
-                component_storage.get_component<Text>(start_label)->get().content = "Start Game";
-                component_storage.get_component<Text>(instructions_label)->get().content = "Instructions";
-                component_storage.get_component<Text>(credits_label)->get().content = "Credits";
-                blackboard.set("mouse.clicked", false);
-            }
-        }
+        // Title, instructions, and credits are separate ECS views managed by
+        // PotionMenuSystem. It consumes menu clicks before gameplay systems run.
+        potion_menu_system.update(component_storage, blackboard);
 
         if (blackboard.get_or<std::string>("potion_witch.state", "title") == "day_complete" &&
             blackboard.get_or<bool>("mouse.clicked", false)) {
