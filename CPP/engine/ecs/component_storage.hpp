@@ -150,6 +150,9 @@ private:
      * component will have an entry in this map.
      */
     std::unordered_map<Entity, Color> colors_;
+
+    // Storage for render ordering overrides used by layered UI backgrounds.
+    std::unordered_map<Entity, RenderLayer> render_layers_;
     
     /**
      * Storage for Input components.

@@ -67,6 +67,16 @@ struct Color {
 };
 
 /**
+ * RenderLayer component
+ *
+ * Controls draw order independently of entity creation order. Lower layers
+ * render first, making them suitable for UI backgrounds behind sprites.
+ */
+struct RenderLayer {
+    int value = 0;
+};
+
+/**
  * Input component
  * 
  * Tracks keyboard input state for arrow keys.

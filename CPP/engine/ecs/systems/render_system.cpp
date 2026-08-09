@@ -55,8 +55,15 @@ void RenderSystem::render(const ComponentStorage& storage, const Blackboard& bla
     float zoom = blackboard.get_or<float>("camera.zoom", 1.0f);
 
     auto entities = storage.entities_with_component<Position>();
-    // Sort by entity ID so lower IDs render first (background behind foreground)
-    std::sort(entities.begin(), entities.end());
+    // Render lower layers first. Entity ID keeps the order deterministic within
+    // a layer and remains the default for entities without RenderLayer.
+    std::sort(entities.begin(), entities.end(), [&](Entity left, Entity right) {
+        const auto left_layer = storage.get_component<RenderLayer>(left);
+        const auto right_layer = storage.get_component<RenderLayer>(right);
+        const int left_value = left_layer.has_value() ? left_layer->get().value : 0;
+        const int right_value = right_layer.has_value() ? right_layer->get().value : 0;
+        return left_value == right_value ? left < right : left_value < right_value;
+    });
 
     for (Entity entity : entities) {
         if (!storage.has_component<Size>(entity)) {

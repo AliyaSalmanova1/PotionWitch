@@ -75,7 +75,7 @@
           "label": { "x": 135.0, "y": 400.0 },
           "request": {
             "needs": { "x": 160.0, "y": 375.0 },
-            "card": { "x": 70.0, "y": 265.0, "width": 220.0, "height": 90.0 },
+            "card": { "x": 70.0, "y": 220.0, "width": 220.0, "height": 300.0 },
             "potion": { "x": 85.0, "y": 330.0 },
             "recipe": { "x": 85.0, "y": 305.0 },
             "recipe_second": { "x": 85.0, "y": 282.0 }
@@ -86,7 +86,7 @@
           "label": { "x": 390.0, "y": 400.0 },
           "request": {
             "needs": { "x": 420.0, "y": 375.0 },
-            "card": { "x": 330.0, "y": 265.0, "width": 220.0, "height": 90.0 },
+            "card": { "x": 330.0, "y": 220.0, "width": 220.0, "height": 300.0 },
             "potion": { "x": 345.0, "y": 330.0 },
             "recipe": { "x": 345.0, "y": 305.0 },
             "recipe_second": { "x": 345.0, "y": 282.0 }
@@ -95,41 +95,41 @@
       },
       {
         "first": {
-          "sprite": { "x": 88.0, "y": 430.0, "width": 80.0, "height": 80.0 },
-          "label": { "x": 82.0, "y": 405.0 },
-          "request": { "needs": { "x": 107.0, "y": 380.0 }, "card": { "x": 50.0, "y": 270.0, "width": 155.0, "height": 85.0 }, "potion": { "x": 60.0, "y": 330.0 }, "recipe": { "x": 60.0, "y": 305.0 }, "recipe_second": { "x": 60.0, "y": 282.0 } }
+          "sprite": { "x": 80.0, "y": 430.0, "width": 80.0, "height": 80.0 },
+          "label": { "x": 74.0, "y": 405.0 },
+          "request": { "needs": { "x": 100.0, "y": 380.0 }, "card": { "x": 35.0, "y": 220.0, "width": 170.0, "height": 300.0 }, "potion": { "x": 45.0, "y": 330.0 }, "recipe": { "x": 45.0, "y": 305.0 }, "recipe_second": { "x": 45.0, "y": 282.0 } }
         },
         "second": {
-          "sprite": { "x": 271.0, "y": 430.0, "width": 80.0, "height": 80.0 },
-          "label": { "x": 259.0, "y": 405.0 },
-          "request": { "needs": { "x": 290.0, "y": 380.0 }, "card": { "x": 233.0, "y": 270.0, "width": 155.0, "height": 85.0 }, "potion": { "x": 243.0, "y": 330.0 }, "recipe": { "x": 243.0, "y": 305.0 }, "recipe_second": { "x": 243.0, "y": 282.0 } }
+          "sprite": { "x": 260.0, "y": 430.0, "width": 80.0, "height": 80.0 },
+          "label": { "x": 250.0, "y": 405.0 },
+          "request": { "needs": { "x": 280.0, "y": 380.0 }, "card": { "x": 215.0, "y": 220.0, "width": 170.0, "height": 300.0 }, "potion": { "x": 225.0, "y": 330.0 }, "recipe": { "x": 225.0, "y": 305.0 }, "recipe_second": { "x": 225.0, "y": 282.0 } }
         },
         "third": {
-          "sprite": { "x": 454.0, "y": 430.0, "width": 80.0, "height": 80.0 },
-          "label": { "x": 454.0, "y": 405.0 },
-          "request": { "needs": { "x": 473.0, "y": 380.0 }, "card": { "x": 416.0, "y": 270.0, "width": 155.0, "height": 85.0 }, "potion": { "x": 426.0, "y": 330.0 }, "recipe": { "x": 426.0, "y": 305.0 }, "recipe_second": { "x": 426.0, "y": 282.0 } }
+          "sprite": { "x": 440.0, "y": 430.0, "width": 80.0, "height": 80.0 },
+          "label": { "x": 440.0, "y": 405.0 },
+          "request": { "needs": { "x": 460.0, "y": 380.0 }, "card": { "x": 395.0, "y": 220.0, "width": 170.0, "height": 300.0 }, "potion": { "x": 405.0, "y": 330.0 }, "recipe": { "x": 405.0, "y": 305.0 }, "recipe_second": { "x": 405.0, "y": 282.0 } }
         }
       },
       {
         "first": {
-          "sprite": { "x": 72.0, "y": 440.0, "width": 65.0, "height": 65.0 },
-          "label": { "x": 67.0, "y": 415.0 },
-          "request": { "needs": { "x": 84.0, "y": 390.0 }, "card": { "x": 44.0, "y": 275.0, "width": 120.0, "height": 85.0 }, "potion": { "x": 52.0, "y": 335.0 }, "recipe": { "x": 52.0, "y": 310.0 }, "recipe_second": { "x": 52.0, "y": 287.0 } }
+          "sprite": { "x": 68.0, "y": 440.0, "width": 65.0, "height": 65.0 },
+          "label": { "x": 65.0, "y": 415.0 },
+          "request": { "needs": { "x": 80.0, "y": 390.0 }, "card": { "x": 35.0, "y": 220.0, "width": 130.0, "height": 300.0 }, "potion": { "x": 43.0, "y": 335.0 }, "recipe": { "x": 43.0, "y": 310.0 }, "recipe_second": { "x": 43.0, "y": 287.0 } }
         },
         "second": {
-          "sprite": { "x": 209.0, "y": 440.0, "width": 65.0, "height": 65.0 },
+          "sprite": { "x": 208.0, "y": 440.0, "width": 65.0, "height": 65.0 },
           "label": { "x": 194.0, "y": 415.0 },
-          "request": { "needs": { "x": 221.0, "y": 390.0 }, "card": { "x": 181.0, "y": 275.0, "width": 120.0, "height": 85.0 }, "potion": { "x": 189.0, "y": 335.0 }, "recipe": { "x": 189.0, "y": 310.0 }, "recipe_second": { "x": 189.0, "y": 287.0 } }
+          "request": { "needs": { "x": 220.0, "y": 390.0 }, "card": { "x": 175.0, "y": 220.0, "width": 130.0, "height": 300.0 }, "potion": { "x": 183.0, "y": 335.0 }, "recipe": { "x": 183.0, "y": 310.0 }, "recipe_second": { "x": 183.0, "y": 287.0 } }
         },
         "third": {
-          "sprite": { "x": 346.0, "y": 440.0, "width": 65.0, "height": 65.0 },
-          "label": { "x": 335.0, "y": 415.0 },
-          "request": { "needs": { "x": 358.0, "y": 390.0 }, "card": { "x": 318.0, "y": 275.0, "width": 120.0, "height": 85.0 }, "potion": { "x": 326.0, "y": 335.0 }, "recipe": { "x": 326.0, "y": 310.0 }, "recipe_second": { "x": 326.0, "y": 287.0 } }
+          "sprite": { "x": 348.0, "y": 440.0, "width": 65.0, "height": 65.0 },
+          "label": { "x": 337.0, "y": 415.0 },
+          "request": { "needs": { "x": 360.0, "y": 390.0 }, "card": { "x": 315.0, "y": 220.0, "width": 130.0, "height": 300.0 }, "potion": { "x": 323.0, "y": 335.0 }, "recipe": { "x": 323.0, "y": 310.0 }, "recipe_second": { "x": 323.0, "y": 287.0 } }
         },
         "fourth": {
-          "sprite": { "x": 483.0, "y": 440.0, "width": 65.0, "height": 65.0 },
-          "label": { "x": 465.0, "y": 415.0 },
-          "request": { "needs": { "x": 495.0, "y": 390.0 }, "card": { "x": 455.0, "y": 275.0, "width": 120.0, "height": 85.0 }, "potion": { "x": 463.0, "y": 335.0 }, "recipe": { "x": 463.0, "y": 310.0 }, "recipe_second": { "x": 463.0, "y": 287.0 } }
+          "sprite": { "x": 488.0, "y": 440.0, "width": 65.0, "height": 65.0 },
+          "label": { "x": 474.0, "y": 415.0 },
+          "request": { "needs": { "x": 500.0, "y": 390.0 }, "card": { "x": 455.0, "y": 220.0, "width": 130.0, "height": 300.0 }, "potion": { "x": 463.0, "y": 335.0 }, "recipe": { "x": 463.0, "y": 310.0 }, "recipe_second": { "x": 463.0, "y": 287.0 } }
         }
       }
     ]

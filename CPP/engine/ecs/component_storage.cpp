@@ -18,6 +18,11 @@ std::unordered_map<Entity, Color>& ComponentStorage::get_storage<Color>() {
 }
 
 template<>
+std::unordered_map<Entity, RenderLayer>& ComponentStorage::get_storage<RenderLayer>() {
+    return render_layers_;
+}
+
+template<>
 const std::unordered_map<Entity, Position>& ComponentStorage::get_storage<Position>() const {
     return positions_;
 }
@@ -30,6 +35,11 @@ const std::unordered_map<Entity, Size>& ComponentStorage::get_storage<Size>() co
 template<>
 const std::unordered_map<Entity, Color>& ComponentStorage::get_storage<Color>() const {
     return colors_;
+}
+
+template<>
+const std::unordered_map<Entity, RenderLayer>& ComponentStorage::get_storage<RenderLayer>() const {
+    return render_layers_;
 }
 
 template<>
@@ -329,6 +339,7 @@ std::vector<Entity> ComponentStorage::entities_with_component() const {
 template void ComponentStorage::add_component<Position>(Entity, const Position&);
 template void ComponentStorage::add_component<Size>(Entity, const Size&);
 template void ComponentStorage::add_component<Color>(Entity, const Color&);
+template void ComponentStorage::add_component<RenderLayer>(Entity, const RenderLayer&);
 template void ComponentStorage::add_component<Input>(Entity, const Input&);
 template void ComponentStorage::add_component<Velocity>(Entity, const Velocity&);
 
@@ -357,6 +368,7 @@ template void ComponentStorage::add_component<AnimationState>(Entity, const Anim
 template std::optional<std::reference_wrapper<Position>> ComponentStorage::get_component<Position>(Entity);
 template std::optional<std::reference_wrapper<Size>> ComponentStorage::get_component<Size>(Entity);
 template std::optional<std::reference_wrapper<Color>> ComponentStorage::get_component<Color>(Entity);
+template std::optional<std::reference_wrapper<RenderLayer>> ComponentStorage::get_component<RenderLayer>(Entity);
 template std::optional<std::reference_wrapper<Input>> ComponentStorage::get_component<Input>(Entity);
 template std::optional<std::reference_wrapper<Velocity>> ComponentStorage::get_component<Velocity>(Entity);
 
@@ -385,6 +397,7 @@ template std::optional<std::reference_wrapper<AnimationState>> ComponentStorage:
 template std::optional<std::reference_wrapper<const Position>> ComponentStorage::get_component<Position>(Entity) const;
 template std::optional<std::reference_wrapper<const Size>> ComponentStorage::get_component<Size>(Entity) const;
 template std::optional<std::reference_wrapper<const Color>> ComponentStorage::get_component<Color>(Entity) const;
+template std::optional<std::reference_wrapper<const RenderLayer>> ComponentStorage::get_component<RenderLayer>(Entity) const;
 template std::optional<std::reference_wrapper<const Input>> ComponentStorage::get_component<Input>(Entity) const;
 template std::optional<std::reference_wrapper<const Velocity>> ComponentStorage::get_component<Velocity>(Entity) const;
 

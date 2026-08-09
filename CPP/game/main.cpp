@@ -523,6 +523,7 @@ int main(int argc, char* argv[]) {
   
     Entity truth_recipe_card = add_recipe_card(truth_card.x, truth_card.y,
                                                 truth_card.width, truth_card.height);
+    component_storage.add_component<RenderLayer>(truth_recipe_card, RenderLayer{-1});
     Entity truth_potion_label = add_recipe_text("Truth Potion", 292.0f, 425.0f, 20.0f,
                                                  {185, 220, 255, 255});
     Entity truth_recipe_label = add_recipe_text("Mirrorleaf", 292.0f, 400.0f,
@@ -536,6 +537,7 @@ int main(int argc, char* argv[]) {
     const UiRect love_card = ui_rect(first_day_layout.at("second").at("request").at("card"));
     Entity love_recipe_card = add_recipe_card(love_card.x, love_card.y,
                                                love_card.width, love_card.height);
+    component_storage.add_component<RenderLayer>(love_recipe_card, RenderLayer{-1});
     Entity love_potion_label = add_recipe_text("Love Potion", 292.0f, 330.0f, 20.0f,
                                                 {255, 190, 220, 255});
     Entity love_recipe_first_label = add_recipe_text("Rose Petal", 292.0f, 305.0f,
@@ -548,6 +550,7 @@ int main(int argc, char* argv[]) {
     Entity third_recipe_card = entity_manager.create_entity();
     component_storage.add_component<Position>(third_recipe_card, Position{third_card.x, third_card.y});
     component_storage.add_component<Size>(third_recipe_card, Size{third_card.width, third_card.height});
+    component_storage.add_component<RenderLayer>(third_recipe_card, RenderLayer{-1});
     auto add_optional_recipe_text = [&](const std::string& text, float x, float y,
                                         float font_size, SDL_Color color) {
         Entity label = entity_manager.create_entity();
@@ -573,6 +576,7 @@ int main(int argc, char* argv[]) {
     Entity fourth_recipe_card = entity_manager.create_entity();
     component_storage.add_component<Position>(fourth_recipe_card, Position{fourth_card.x, fourth_card.y});
     component_storage.add_component<Size>(fourth_recipe_card, Size{fourth_card.width, fourth_card.height});
+    component_storage.add_component<RenderLayer>(fourth_recipe_card, RenderLayer{-1});
     Entity fourth_request_label = add_optional_recipe_text("", 182.0f, 515.0f, 15.0f,
                                                             {245, 222, 179, 255});
     Entity fourth_request_arrow = add_optional_recipe_text("", 220.0f, 490.0f, 24.0f,
