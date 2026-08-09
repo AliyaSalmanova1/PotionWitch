@@ -1387,10 +1387,17 @@ int main(int argc, char* argv[]) {
         const DayConfig& day = days[day_index];
         const auto& fairy_layouts = potion_witch_ui.at("fairy_layouts").at(day_index);
         const float potion_title_font_size = day.has_fourth_fairy ? 16.0f : 20.0f;
+        const float recipe_font_size = day.has_fourth_fairy ? 11.0f : 15.0f;
 
         for (Entity potion_label : {truth_potion_label, love_potion_label,
                                     third_potion_label, fourth_potion_label}) {
             set_text_font_size(potion_label, potion_title_font_size);
+        }
+        for (Entity recipe_label : {truth_recipe_label, truth_recipe_second_label,
+                                    love_recipe_first_label, love_recipe_second_label,
+                                    third_recipe_label, third_recipe_second_label,
+                                    fourth_recipe_label, fourth_recipe_second_label}) {
+            set_text_font_size(recipe_label, recipe_font_size);
         }
 
         component_storage.add_component<Images>(first_fairy, Images{
@@ -1431,8 +1438,8 @@ int main(int argc, char* argv[]) {
             component_storage.add_component<Color>(third_recipe_card, Color{62, 40, 88, 255});
             set_text(third_request_label, "needs");
             set_text(third_potion_label, "Starlight Tonic");
-            set_text(third_recipe_label, "Rose Petal");
-            set_text(third_recipe_second_label, "Moonwater");
+            set_text(third_recipe_label, "Rose Petal or Honey");
+            set_text(third_recipe_second_label, "with Moonwater");
         } else {
             // Remove Day 2-only art and labels before showing a two-fairy day.
             component_storage.remove_component<Images>(third_fairy);
@@ -1457,8 +1464,8 @@ int main(int argc, char* argv[]) {
             component_storage.add_component<Color>(fourth_recipe_card, Color{62, 40, 88, 255});
             set_text(fourth_request_label, "needs");
             set_text(fourth_potion_label, "Apricot Elixir");
-            set_text(fourth_recipe_label, "Honey");
-            set_text(fourth_recipe_second_label, "Mirrorleaf");
+            set_text(fourth_recipe_label, "Honey + Mirrorleaf");
+            set_text(fourth_recipe_second_label, "or Honey + Moonwater");
         } else {
             // Remove Day 3-only art and labels before showing an earlier day.
             component_storage.remove_component<Images>(fourth_fairy);
@@ -1861,8 +1868,10 @@ int main(int argc, char* argv[]) {
                     const bool makes_truth = has_pair(2, 3);
                     const bool makes_love = has_pair(0, 1) ||
                         (!day.has_third_fairy && has_pair(0, 2));
-                    const bool makes_starlight = day.has_third_fairy && has_pair(0, 2);
-                    const bool makes_apricot = day.has_fourth_fairy && has_pair(1, 3);
+                    const bool makes_starlight = day.has_third_fairy &&
+                        (has_pair(0, 2) || has_pair(1, 2));
+                    const bool makes_apricot = day.has_fourth_fairy &&
+                        (has_pair(1, 3) || has_pair(1, 2));
                     bool brewed = false;
 
                     if (makes_truth && !first_fairy_complete) {
@@ -1915,10 +1924,10 @@ int main(int argc, char* argv[]) {
                         const bool love_still_possible = ingredient_buttons[0].stock > 0 &&
                             (ingredient_buttons[1].stock > 0 ||
                              (!day.has_third_fairy && ingredient_buttons[2].stock > 0));
-                        const bool starlight_still_possible = ingredient_buttons[0].stock > 0 &&
-                            ingredient_buttons[2].stock > 0;
+                        const bool starlight_still_possible = ingredient_buttons[2].stock > 0 &&
+                            (ingredient_buttons[0].stock > 0 || ingredient_buttons[1].stock > 0);
                         const bool apricot_still_possible = ingredient_buttons[1].stock > 0 &&
-                            ingredient_buttons[3].stock > 0;
+                            (ingredient_buttons[2].stock > 0 || ingredient_buttons[3].stock > 0);
                         const bool a_required_recipe_is_impossible =
                             (!first_fairy_complete && !truth_still_possible) ||
                             (!second_fairy_complete && !love_still_possible) ||
