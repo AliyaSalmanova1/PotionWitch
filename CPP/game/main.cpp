@@ -738,12 +738,12 @@ int main(int argc, char* argv[]) {
         return label;
     };
 
-    Entity title_name = add_title_text("Potion Witch", 290.0f, 385.0f, 40.0f,
+    Entity title_name = add_title_text("Potion Witch", 225.0f, 385.0f, 40.0f,
                                        {245, 222, 179, 255});
-    Entity title_subtitle = add_title_text("Brew potions for waiting fairies", 260.0f, 335.0f,
+    Entity title_subtitle = add_title_text("Brew potions for waiting fairies", 215.0f, 335.0f,
                                            18.0f, {220, 210, 230, 255});
     Entity title_help = add_title_text("Choose ingredients carefully to help everyone.",
-                                       245.0f, 295.0f, 15.0f, {220, 210, 230, 255});
+                                       215.0f, 295.0f, 13.0f, {220, 210, 230, 255});
 
     Entity start_button = entity_manager.create_entity();
     component_storage.add_component<Position>(start_button, Position{310.0f, 205.0f});
@@ -761,17 +761,31 @@ int main(int argc, char* argv[]) {
     component_storage.add_component<Position>(day_complete_panel, Position{190.0f, 170.0f});
     component_storage.add_component<Size>(day_complete_panel, Size{420.0f, 250.0f});
 
-    Entity day_complete_title = add_title_text("", 280.0f, 350.0f, 34.0f,
+    Entity day_complete_title = add_title_text("", 215.0f, 350.0f, 34.0f,
                                                {245, 222, 179, 255});
-    Entity day_complete_message = add_title_text("", 255.0f, 295.0f, 18.0f,
+    Entity day_complete_message = add_title_text("", 215.0f, 295.0f, 18.0f,
                                                  {220, 210, 230, 255});
-    Entity day_complete_hint = add_title_text("", 285.0f, 245.0f, 15.0f,
+    Entity day_complete_hint = add_title_text("", 215.0f, 245.0f, 15.0f,
                                               {220, 210, 230, 255});
     Entity next_day_button = entity_manager.create_entity();
     component_storage.add_component<Position>(next_day_button, Position{310.0f, 195.0f});
     component_storage.add_component<Size>(next_day_button, Size{180.0f, 50.0f});
     Entity next_day_label = add_title_text("", 345.0f, 212.0f, 19.0f,
                                            {38, 22, 62, 255});
+
+    // Decorative witch portraits reinforce the game's identity on the title
+    // and between-day screens. The day-complete portrait stays hidden until a
+    // day is successfully finished.
+    Entity title_witch = entity_manager.create_entity();
+    component_storage.add_component<Position>(title_witch, Position{510.0f, 285.0f});
+    component_storage.add_component<Size>(title_witch, Size{75.0f, 105.0f});
+    component_storage.add_component<Images>(title_witch, Images{
+        std::vector<std::string>{"witch.png"}, 0
+    });
+
+    Entity day_complete_witch = entity_manager.create_entity();
+    component_storage.add_component<Position>(day_complete_witch, Position{510.0f, 285.0f});
+    component_storage.add_component<Size>(day_complete_witch, Size{75.0f, 105.0f});
 
     // Pre-create the final win and loss overlays for the end of the game.
     Entity win_overlay = entity_manager.create_entity();
@@ -1567,6 +1581,9 @@ int main(int argc, char* argv[]) {
         set_text(day_complete_hint, "New fairies and ingredients await.");
         component_storage.add_component<Color>(next_day_button, Color{190, 150, 100, 255});
         set_text(next_day_label, "Next Day");
+        component_storage.add_component<Images>(day_complete_witch, Images{
+            std::vector<std::string>{"witch.png"}, 0
+        });
 
         for (const auto& [entity, content] : playing_texts) {
             auto text = component_storage.get_component<Text>(entity);
@@ -1839,6 +1856,7 @@ int main(int argc, char* argv[]) {
                 component_storage.remove_component<Color>(title_overlay);
                 component_storage.remove_component<Color>(title_panel);
                 component_storage.remove_component<Color>(start_button);
+                component_storage.remove_component<Images>(title_witch);
 
                 for (Entity title_text : {title_name, title_subtitle, title_help, start_label}) {
                     auto text = component_storage.get_component<Text>(title_text);
@@ -1872,6 +1890,7 @@ int main(int argc, char* argv[]) {
                 component_storage.remove_component<Color>(day_complete_overlay);
                 component_storage.remove_component<Color>(day_complete_panel);
                 component_storage.remove_component<Color>(next_day_button);
+                component_storage.remove_component<Images>(day_complete_witch);
                 set_text(day_complete_title, "");
                 set_text(day_complete_message, "");
                 set_text(day_complete_hint, "");
