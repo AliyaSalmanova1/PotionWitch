@@ -746,8 +746,8 @@ int main(int argc, char* argv[]) {
     component_storage.add_component<Color>(title_overlay, Color{38, 22, 62, 255});
 
     Entity title_panel = entity_manager.create_entity();
-    component_storage.add_component<Position>(title_panel, Position{190.0f, 155.0f});
-    component_storage.add_component<Size>(title_panel, Size{420.0f, 290.0f});
+    component_storage.add_component<Position>(title_panel, Position{190.0f, 115.0f});
+    component_storage.add_component<Size>(title_panel, Size{420.0f, 330.0f});
     component_storage.add_component<Color>(title_panel, Color{62, 40, 88, 255});
 
     auto add_title_text = [&](const std::string& text, float x, float y,
@@ -773,6 +773,74 @@ int main(int argc, char* argv[]) {
     component_storage.add_component<Color>(start_button, Color{190, 150, 100, 255});
     Entity start_label = add_title_text("Start Game", 350.0f, 223.0f, 20.0f,
                                         {38, 22, 62, 255});
+
+    Entity instructions_button = entity_manager.create_entity();
+    component_storage.add_component<Position>(instructions_button, Position{310.0f, 162.0f});
+    component_storage.add_component<Size>(instructions_button, Size{180.0f, 34.0f});
+    component_storage.add_component<Color>(instructions_button, Color{140, 104, 160, 255});
+    Entity instructions_label = add_title_text("Instructions", 350.0f, 172.0f, 16.0f,
+                                               {245, 222, 179, 255});
+
+    Entity credits_button = entity_manager.create_entity();
+    component_storage.add_component<Position>(credits_button, Position{310.0f, 120.0f});
+    component_storage.add_component<Size>(credits_button, Size{180.0f, 34.0f});
+    component_storage.add_component<Color>(credits_button, Color{99, 72, 128, 255});
+    Entity credits_label = add_title_text("Credits", 365.0f, 130.0f, 16.0f,
+                                          {245, 222, 179, 255});
+
+    // The instructions view reuses the title overlay and panel, then swaps the
+    // menu labels for a short, readable explanation of the potion-puzzle loop.
+    Entity instructions_title = add_title_text("How to Play", 300.0f, 385.0f, 32.0f,
+                                               {245, 222, 179, 255});
+    Entity instructions_step_one = add_title_text("1. Read each fairy's potion card.",
+                                                  225.0f, 340.0f, 15.0f,
+                                                  {220, 210, 230, 255});
+    Entity instructions_step_two = add_title_text("2. Select up to two ingredients.",
+                                                  225.0f, 312.0f, 15.0f,
+                                                  {220, 210, 230, 255});
+    Entity instructions_step_three = add_title_text("3. Press Brew to make a potion.",
+                                                    225.0f, 284.0f, 15.0f,
+                                                    {220, 210, 230, 255});
+    Entity instructions_step_four = add_title_text("4. Save enough ingredients for everyone.",
+                                                   225.0f, 256.0f, 15.0f,
+                                                   {220, 210, 230, 255});
+    Entity instructions_warning = add_title_text("A bad choice can make a request impossible.",
+                                                 225.0f, 228.0f, 13.0f,
+                                                 {245, 190, 190, 255});
+    Entity instructions_back_button = entity_manager.create_entity();
+    component_storage.add_component<Position>(instructions_back_button, Position{310.0f, 172.0f});
+    component_storage.add_component<Size>(instructions_back_button, Size{180.0f, 38.0f});
+    Entity instructions_back_label = add_title_text("Back", 372.0f, 184.0f, 18.0f,
+                                                    {38, 22, 62, 255});
+
+    // Credits has its own state so it can return cleanly to the title menu
+    // without showing the instructions or gameplay UI underneath it.
+    Entity credits_title = add_title_text("Credits", 335.0f, 365.0f, 32.0f,
+                                          {245, 222, 179, 255});
+    Entity credits_gameplay = add_title_text("Gameplay by Aliya Salmanova", 260.0f, 315.0f,
+                                             18.0f, {220, 210, 230, 255});
+    Entity credits_art = add_title_text("Art Assets made with AI", 290.0f, 275.0f,
+                                        18.0f, {220, 210, 230, 255});
+    Entity credits_starter = add_title_text("Starter code from Northeastern's", 245.0f, 235.0f,
+                                            16.0f, {220, 210, 230, 255});
+    Entity credits_course = add_title_text("Building Game Engines Course", 270.0f, 210.0f,
+                                           16.0f, {220, 210, 230, 255});
+    Entity credits_back_button = entity_manager.create_entity();
+    component_storage.add_component<Position>(credits_back_button, Position{310.0f, 145.0f});
+    component_storage.add_component<Size>(credits_back_button, Size{180.0f, 38.0f});
+    Entity credits_back_label = add_title_text("Back", 372.0f, 157.0f, 18.0f,
+                                               {38, 22, 62, 255});
+
+    for (Entity instructions_text : {instructions_title, instructions_step_one,
+                                     instructions_step_two, instructions_step_three,
+                                     instructions_step_four, instructions_warning,
+                                     instructions_back_label}) {
+        component_storage.get_component<Text>(instructions_text)->get().content.clear();
+    }
+    for (Entity credits_text : {credits_title, credits_gameplay, credits_art,
+                                credits_starter, credits_course, credits_back_label}) {
+        component_storage.get_component<Text>(credits_text)->get().content.clear();
+    }
 
     // Pre-create the day-result overlay; its text and colors are updated when a day ends.
     Entity day_complete_overlay = entity_manager.create_entity();
@@ -1856,15 +1924,22 @@ int main(int argc, char* argv[]) {
             const double mouse_y = blackboard.get_or<double>("mouse.y", 0.0);
             const bool clicked_start = mouse_x >= 310.0 && mouse_x <= 490.0 &&
                                        mouse_y >= 205.0 && mouse_y <= 257.0;
+            const bool clicked_instructions = mouse_x >= 310.0 && mouse_x <= 490.0 &&
+                mouse_y >= 162.0 && mouse_y <= 196.0;
+            const bool clicked_credits = mouse_x >= 310.0 && mouse_x <= 490.0 &&
+                mouse_y >= 120.0 && mouse_y <= 154.0;
 
             if (clicked_start) {
                 blackboard.set<std::string>("potion_witch.state", "playing");
                 component_storage.remove_component<Color>(title_overlay);
                 component_storage.remove_component<Color>(title_panel);
                 component_storage.remove_component<Color>(start_button);
+                component_storage.remove_component<Color>(instructions_button);
+                component_storage.remove_component<Color>(credits_button);
                 component_storage.remove_component<Images>(title_witch);
 
-                for (Entity title_text : {title_name, title_subtitle, title_help, start_label}) {
+                for (Entity title_text : {title_name, title_subtitle, title_help, start_label,
+                                          instructions_label, credits_label}) {
                     auto text = component_storage.get_component<Text>(title_text);
                     if (text.has_value()) {
                         text->get().content.clear();
@@ -1880,6 +1955,127 @@ int main(int argc, char* argv[]) {
                 // The start button overlaps the expanded request-card area.
                 // Consume its click so no card is selected until the player
                 // explicitly clicks that card.
+                blackboard.set("mouse.clicked", false);
+            } else if (clicked_instructions) {
+                blackboard.set<std::string>("potion_witch.state", "instructions");
+                component_storage.remove_component<Color>(start_button);
+                component_storage.remove_component<Color>(instructions_button);
+                component_storage.remove_component<Color>(credits_button);
+                component_storage.remove_component<Images>(title_witch);
+
+                for (Entity title_text : {title_name, title_subtitle, title_help, start_label,
+                                          instructions_label, credits_label}) {
+                    component_storage.get_component<Text>(title_text)->get().content.clear();
+                }
+
+                component_storage.get_component<Text>(instructions_title)->get().content =
+                    "How to Play";
+                component_storage.get_component<Text>(instructions_step_one)->get().content =
+                    "1. Read each fairy's potion card.";
+                component_storage.get_component<Text>(instructions_step_two)->get().content =
+                    "2. Select up to two ingredients.";
+                component_storage.get_component<Text>(instructions_step_three)->get().content =
+                    "3. Press Brew to make a potion.";
+                component_storage.get_component<Text>(instructions_step_four)->get().content =
+                    "4. Save enough ingredients for everyone.";
+                component_storage.get_component<Text>(instructions_warning)->get().content =
+                    "A bad choice can make a request impossible.";
+                component_storage.add_component<Color>(instructions_back_button,
+                                                        Color{190, 150, 100, 255});
+                component_storage.get_component<Text>(instructions_back_label)->get().content = "Back";
+                blackboard.set("mouse.clicked", false);
+            } else if (clicked_credits) {
+                blackboard.set<std::string>("potion_witch.state", "credits");
+                component_storage.remove_component<Color>(start_button);
+                component_storage.remove_component<Color>(instructions_button);
+                component_storage.remove_component<Color>(credits_button);
+                component_storage.remove_component<Images>(title_witch);
+
+                for (Entity title_text : {title_name, title_subtitle, title_help, start_label,
+                                          instructions_label, credits_label}) {
+                    component_storage.get_component<Text>(title_text)->get().content.clear();
+                }
+
+                component_storage.get_component<Text>(credits_title)->get().content = "Credits";
+                component_storage.get_component<Text>(credits_gameplay)->get().content =
+                    "Gameplay by Aliya Salmanova";
+                component_storage.get_component<Text>(credits_art)->get().content =
+                    "Art Assets made with AI";
+                component_storage.get_component<Text>(credits_starter)->get().content =
+                    "Starter code from Northeastern's";
+                component_storage.get_component<Text>(credits_course)->get().content =
+                    "Building Game Engines Course";
+                component_storage.add_component<Color>(credits_back_button,
+                                                        Color{190, 150, 100, 255});
+                component_storage.get_component<Text>(credits_back_label)->get().content = "Back";
+                blackboard.set("mouse.clicked", false);
+            }
+        }
+
+        if (blackboard.get_or<std::string>("potion_witch.state", "title") == "instructions" &&
+            blackboard.get_or<bool>("mouse.clicked", false)) {
+            const double mouse_x = blackboard.get_or<double>("mouse.x", 0.0);
+            const double mouse_y = blackboard.get_or<double>("mouse.y", 0.0);
+            const bool clicked_back = mouse_x >= 310.0 && mouse_x <= 490.0 &&
+                                      mouse_y >= 172.0 && mouse_y <= 210.0;
+
+            if (clicked_back) {
+                blackboard.set<std::string>("potion_witch.state", "title");
+                component_storage.remove_component<Color>(instructions_back_button);
+                for (Entity instructions_text : {instructions_title, instructions_step_one,
+                                                 instructions_step_two, instructions_step_three,
+                                                 instructions_step_four, instructions_warning,
+                                                 instructions_back_label}) {
+                    component_storage.get_component<Text>(instructions_text)->get().content.clear();
+                }
+
+                component_storage.add_component<Color>(start_button, Color{190, 150, 100, 255});
+                component_storage.add_component<Color>(instructions_button, Color{140, 104, 160, 255});
+                component_storage.add_component<Color>(credits_button, Color{99, 72, 128, 255});
+                component_storage.add_component<Images>(title_witch, Images{
+                    std::vector<std::string>{"witch.png"}, 0
+                });
+                component_storage.get_component<Text>(title_name)->get().content = "Potion Witch";
+                component_storage.get_component<Text>(title_subtitle)->get().content =
+                    "Brew potions for waiting fairies";
+                component_storage.get_component<Text>(title_help)->get().content =
+                    "Choose ingredients carefully to help everyone.";
+                component_storage.get_component<Text>(start_label)->get().content = "Start Game";
+                component_storage.get_component<Text>(instructions_label)->get().content = "Instructions";
+                component_storage.get_component<Text>(credits_label)->get().content = "Credits";
+                blackboard.set("mouse.clicked", false);
+            }
+        }
+
+        if (blackboard.get_or<std::string>("potion_witch.state", "title") == "credits" &&
+            blackboard.get_or<bool>("mouse.clicked", false)) {
+            const double mouse_x = blackboard.get_or<double>("mouse.x", 0.0);
+            const double mouse_y = blackboard.get_or<double>("mouse.y", 0.0);
+            const bool clicked_back = mouse_x >= 310.0 && mouse_x <= 490.0 &&
+                                      mouse_y >= 145.0 && mouse_y <= 183.0;
+
+            if (clicked_back) {
+                blackboard.set<std::string>("potion_witch.state", "title");
+                component_storage.remove_component<Color>(credits_back_button);
+                for (Entity credits_text : {credits_title, credits_gameplay, credits_art,
+                                            credits_starter, credits_course, credits_back_label}) {
+                    component_storage.get_component<Text>(credits_text)->get().content.clear();
+                }
+
+                component_storage.add_component<Color>(start_button, Color{190, 150, 100, 255});
+                component_storage.add_component<Color>(instructions_button, Color{140, 104, 160, 255});
+                component_storage.add_component<Color>(credits_button, Color{99, 72, 128, 255});
+                component_storage.add_component<Images>(title_witch, Images{
+                    std::vector<std::string>{"witch.png"}, 0
+                });
+                component_storage.get_component<Text>(title_name)->get().content = "Potion Witch";
+                component_storage.get_component<Text>(title_subtitle)->get().content =
+                    "Brew potions for waiting fairies";
+                component_storage.get_component<Text>(title_help)->get().content =
+                    "Choose ingredients carefully to help everyone.";
+                component_storage.get_component<Text>(start_label)->get().content = "Start Game";
+                component_storage.get_component<Text>(instructions_label)->get().content = "Instructions";
+                component_storage.get_component<Text>(credits_label)->get().content = "Credits";
                 blackboard.set("mouse.clicked", false);
             }
         }
