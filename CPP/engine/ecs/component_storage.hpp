@@ -300,6 +300,13 @@ private:
      * component will have an entry in this map.
      */
     std::unordered_map<Entity, AnimationState> animation_states_;
+
+    // Game-specific Potion Witch component tables.
+    std::unordered_map<Entity, PotionIngredient> potion_ingredients_;
+    std::unordered_map<Entity, PotionRequest> potion_requests_;
+    std::unordered_map<Entity, PotionCauldron> potion_cauldrons_;
+    std::unordered_map<Entity, PotionDayState> potion_day_states_;
+    std::unordered_map<Entity, PotionActionButton> potion_action_buttons_;
     
     /**
      * Helper method to get the storage map for a specific component type.
@@ -370,6 +377,16 @@ template<> std::unordered_map<Entity, Falling>& ComponentStorage::get_storage<Fa
 template<> const std::unordered_map<Entity, Falling>& ComponentStorage::get_storage<Falling>() const;
 template<> std::unordered_map<Entity, AnimationState>& ComponentStorage::get_storage<AnimationState>();
 template<> const std::unordered_map<Entity, AnimationState>& ComponentStorage::get_storage<AnimationState>() const;
+template<> std::unordered_map<Entity, PotionIngredient>& ComponentStorage::get_storage<PotionIngredient>();
+template<> const std::unordered_map<Entity, PotionIngredient>& ComponentStorage::get_storage<PotionIngredient>() const;
+template<> std::unordered_map<Entity, PotionRequest>& ComponentStorage::get_storage<PotionRequest>();
+template<> const std::unordered_map<Entity, PotionRequest>& ComponentStorage::get_storage<PotionRequest>() const;
+template<> std::unordered_map<Entity, PotionCauldron>& ComponentStorage::get_storage<PotionCauldron>();
+template<> const std::unordered_map<Entity, PotionCauldron>& ComponentStorage::get_storage<PotionCauldron>() const;
+template<> std::unordered_map<Entity, PotionDayState>& ComponentStorage::get_storage<PotionDayState>();
+template<> const std::unordered_map<Entity, PotionDayState>& ComponentStorage::get_storage<PotionDayState>() const;
+template<> std::unordered_map<Entity, PotionActionButton>& ComponentStorage::get_storage<PotionActionButton>();
+template<> const std::unordered_map<Entity, PotionActionButton>& ComponentStorage::get_storage<PotionActionButton>() const;
 
 // Prevent implicit instantiation — definitions are in component_storage.cpp
 extern template void ComponentStorage::add_component<Position>(Entity, const Position&);

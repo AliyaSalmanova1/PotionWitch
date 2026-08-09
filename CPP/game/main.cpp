@@ -80,6 +80,10 @@
 #include "engine/ecs/systems/animation_system.hpp"
 #include "hud_update_system.hpp"
 #include "board_shuffle_system.hpp"
+#include "potion_witch_components.hpp"
+#include "potion_input_system.hpp"
+#include "potion_brewing_system.hpp"
+#include "potion_ui_system.hpp"
 #include <fstream>
 #include <filesystem>
 #include <algorithm>
@@ -386,6 +390,9 @@ int main(int argc, char* argv[]) {
     AnimationSystem animation_system;
     HudUpdateSystem hud_update_system;
     BoardShuffleSystem board_shuffle_system;
+    PotionInputSystem potion_input_system;
+    PotionBrewingSystem potion_brewing_system;
+    PotionUiSystem potion_ui_system;
     const bool show_match3_board = false;
 
     // Load entities from GameData.json
@@ -606,20 +613,8 @@ int main(int argc, char* argv[]) {
                     text_positions.at("ingredients_heading").at("y").get<float>(),
                     22.0f, {245, 222, 179, 255});
 
-    // Store each shelf item so mouse input can update its stock and displayed count.
-    struct IngredientButton {
-        std::string name;
-        std::string image_filename;
-        Entity card;
-        Entity count_label;
-        float x;
-        float y;
-        float width;
-        float height;
-        int stock;
-    };
-    std::vector<IngredientButton> ingredient_buttons;
-
+    // Ingredient cards are ECS entities. PotionIngredient owns their gameplay
+    // inventory data; Position, Size, Color, and Text remain presentation data.
     auto add_ingredient_card = [&](const nlohmann::json& ingredient_data) {
         const std::string name = ingredient_data.at("name").get<std::string>();
         const std::string image_filename = ingredient_data.at("image").get<std::string>();
@@ -643,9 +638,9 @@ int main(int argc, char* argv[]) {
                                              count_position.at("x").get<float>(),
                                              count_position.at("y").get<float>(),
                                              15.0f, {245, 222, 179, 255});
-        ingredient_buttons.push_back({name, image_filename, card, count_label,
-                                      card_rect.x, card_rect.y, card_rect.width,
-                                      card_rect.height, stock});
+        component_storage.add_component<PotionIngredient>(card, PotionIngredient{
+            name, image_filename, stock, count_label
+        });
     };
 
     for (const auto& ingredient_data : potion_witch_ui.at("ingredients")) {
@@ -687,6 +682,10 @@ int main(int argc, char* argv[]) {
     Entity brew_button = add_recipe_card(brew_button_rect.x, brew_button_rect.y,
                                          brew_button_rect.width, brew_button_rect.height);
     component_storage.get_component<Color>(brew_button)->get() = Color{190, 150, 100, 255};
+    component_storage.add_component<PotionActionButton>(clear_button,
+                                                         PotionActionButton{PotionAction::Clear});
+    component_storage.add_component<PotionActionButton>(brew_button,
+                                                         PotionActionButton{PotionAction::Brew});
     add_recipe_text("Brew", text_positions.at("brew_label").at("x").get<float>(),
                     text_positions.at("brew_label").at("y").get<float>(), 13.0f,
                     {38, 22, 62, 255});
@@ -704,7 +703,26 @@ int main(int argc, char* argv[]) {
                                               Position{second_selected_icon.x, second_selected_icon.y});
     component_storage.add_component<Size>(selected_icon_entities[1],
                                           Size{second_selected_icon.width, second_selected_icon.height});
-    std::vector<int> selected_ingredient_indices;
+
+    // Each request is attached to its existing card entity. The card keeps its
+    // visual components while PotionRequest holds the independent game rules.
+    auto add_potion_request = [&](Entity card, int slot, Entity fairy, Entity request_label) {
+        component_storage.add_component<PotionRequest>(card, PotionRequest{
+            slot, fairy, request_label, "", {}, false, false
+        });
+    };
+    add_potion_request(truth_recipe_card, 0, first_fairy, truth_request_label);
+    add_potion_request(love_recipe_card, 1, second_fairy, love_request_label);
+    add_potion_request(third_recipe_card, 2, third_fairy, third_request_label);
+    add_potion_request(fourth_recipe_card, 3, fourth_fairy, fourth_request_label);
+
+    // A controller entity owns the non-visual, game-wide Potion Witch state.
+    Entity potion_controller = entity_manager.create_entity();
+    component_storage.add_component<PotionCauldron>(potion_controller, PotionCauldron{
+        {}, selected_text, status_text, selected_icon_entities, POTION_NO_ENTITY,
+        "Pick up to two ingredients.", false
+    });
+    component_storage.add_component<PotionDayState>(potion_controller, PotionDayState{});
 
     // Hide labels loaded from GameData while the title screen is visible.
     auto hide_loaded_text = [&](const std::string& id) {
@@ -1248,80 +1266,6 @@ int main(int argc, char* argv[]) {
         SDL_DestroySurface(surface);
     };
 
-    auto refresh_selected_ingredients = [&]() {
-        std::string selected_names;
-        for (std::size_t i = 0; i < selected_ingredient_indices.size(); ++i) {
-            if (i > 0) selected_names += " + ";
-            selected_names += ingredient_buttons[selected_ingredient_indices[i]].name;
-        }
-
-        auto selected_label = component_storage.get_component<Text>(selected_text);
-        if (selected_label.has_value()) {
-            selected_label->get().content = selected_names.empty()
-                ? "Selected: none"
-                : "Selected: " + selected_names;
-        }
-
-        for (std::size_t i = 0; i < selected_icon_entities.size(); ++i) {
-            Entity icon = selected_icon_entities[i];
-            if (i < selected_ingredient_indices.size()) {
-                const auto& ingredient = ingredient_buttons[selected_ingredient_indices[i]];
-                component_storage.add_component<Images>(icon, Images{
-                    std::vector<std::string>{ingredient.image_filename}, 0
-                });
-            } else {
-                component_storage.remove_component<Images>(icon);
-            }
-        }
-
-        for (std::size_t i = 0; i < ingredient_buttons.size(); ++i) {
-            auto color = component_storage.get_component<Color>(ingredient_buttons[i].card);
-            if (!color.has_value()) continue;
-
-            const bool selected = std::find(selected_ingredient_indices.begin(),
-                                            selected_ingredient_indices.end(),
-                                            static_cast<int>(i)) != selected_ingredient_indices.end();
-            color->get() = selected
-                ? Color{125, 87, 155, 255}
-                : Color{62, 40, 88, 255};
-        }
-    };
-
-    auto set_cauldron_status = [&](const std::string& message) {
-        auto label = component_storage.get_component<Text>(status_text);
-        if (label.has_value()) {
-            label->get().content = message;
-        }
-    };
-
-    std::array<std::string, 4> active_potion_names;
-    std::array<std::vector<std::array<int, 2>>, 4> active_recipe_options;
-    std::array<const nlohmann::json*, 4> active_cards {};
-    int current_card_variation = 0;
-
-    struct PotionRequest {
-        Entity fairy;
-        Entity card;
-    };
-    const std::array<PotionRequest, 4> potion_requests {{
-        {first_fairy, truth_recipe_card},
-        {second_fairy, love_recipe_card},
-        {third_fairy, third_recipe_card},
-        {fourth_fairy, fourth_recipe_card}
-    }};
-    int highlighted_request_index = -1;
-
-    auto refresh_potion_request_highlight = [&]() {
-        for (std::size_t i = 0; i < potion_requests.size(); ++i) {
-            auto color = component_storage.get_component<Color>(potion_requests[i].card);
-            if (!color.has_value()) continue;
-
-            color->get() = static_cast<int>(i) == highlighted_request_index
-                ? Color{125, 87, 155, 255}
-                : Color{62, 40, 88, 255};
-        }
-    };
-
     struct DayConfig {
         std::string first_fairy_name;
         std::string first_fairy_image;
@@ -1345,12 +1289,6 @@ int main(int argc, char* argv[]) {
             "Grass Fairy", "GrassFairy.png", true,
             "Apricot Fairy", "ApricotFairy.png", true, {2, 2, 2, 2}}
     }};
-
-    int current_day = 0;
-    bool first_fairy_complete = false;
-    bool second_fairy_complete = false;
-    bool third_fairy_complete = false;
-    bool fourth_fairy_complete = false;
 
     auto set_text = [&](Entity entity, const std::string& content) {
         auto text = component_storage.get_component<Text>(entity);
@@ -1420,54 +1358,81 @@ int main(int argc, char* argv[]) {
     };
 
     auto load_day = [&](int day_index) {
-        current_day = day_index;
+        auto day_state = component_storage.get_component<PotionDayState>(potion_controller);
+        auto cauldron = component_storage.get_component<PotionCauldron>(potion_controller);
+        if (!day_state.has_value() || !cauldron.has_value()) {
+            throw std::runtime_error("Potion Witch ECS controller is missing state components");
+        }
+        day_state->get().current_day = day_index;
         const DayConfig& day = days[day_index];
         const auto& fairy_layouts = potion_witch_ui.at("fairy_layouts").at(day_index);
         const auto& variation = potion_witch_card_variations
-            .at(current_card_variation).at("days").at(day_index);
+            .at(day_state->get().card_variation).at("days").at(day_index);
         const auto& cards = variation.at("cards");
         const float potion_title_font_size = day.has_fourth_fairy ? 13.0f : 20.0f;
         const float recipe_font_size = day.has_fourth_fairy ? 10.0f :
             (day.has_third_fairy ? 11.0f : 15.0f);
 
-        for (std::size_t i = 0; i < active_recipe_options.size(); ++i) {
-            active_potion_names[i].clear();
-            active_recipe_options[i].clear();
-            active_cards[i] = nullptr;
+        const std::array<Entity, 4> request_cards {{
+            truth_recipe_card, love_recipe_card, third_recipe_card, fourth_recipe_card
+        }};
+        const std::size_t active_request_count = day.has_fourth_fairy ? 4 :
+            (day.has_third_fairy ? 3 : 2);
+        day_state->get().active_request_count = static_cast<int>(active_request_count);
+
+        for (Entity card : request_cards) {
+            auto request = component_storage.get_component<PotionRequest>(card);
+            if (!request.has_value()) continue;
+            request->get().potion_name.clear();
+            request->get().recipe_options.clear();
+            request->get().active = false;
+            request->get().completed = false;
         }
-        const auto ingredient_index = [](const std::string& ingredient) {
-            if (ingredient == "Rose Petal") return 0;
-            if (ingredient == "Honey") return 1;
-            if (ingredient == "Moonwater") return 2;
-            return 3;  // Mirrorleaf
+
+        const auto ingredient_entity = [&](const std::string& ingredient_name) {
+            for (Entity entity : component_storage.entities_with_component<PotionIngredient>()) {
+                auto ingredient = component_storage.get_component<PotionIngredient>(entity);
+                if (ingredient.has_value() && ingredient->get().name == ingredient_name) {
+                    return entity;
+                }
+            }
+            throw std::runtime_error("Recipe references an unknown ingredient: " + ingredient_name);
         };
+        std::array<const nlohmann::json*, 4> cards_by_slot {};
         // Cards may be listed in any order in JSON. fairy_index maps each
-        // definition back to its fairy/request slot before rendering or input.
+        // definition back to its ECS request-card entity before rendering or input.
         for (std::size_t i = 0; i < cards.size(); ++i) {
             const auto& card_data = cards.at(i);
             const std::size_t fairy_index = card_data.at("fairy_index").get<std::size_t>();
-            if (fairy_index >= active_cards.size()) {
+            if (fairy_index >= request_cards.size()) {
                 throw std::runtime_error("Card variation has an invalid fairy_index");
             }
-            if (active_cards[fairy_index]) {
+            if (cards_by_slot[fairy_index]) {
                 throw std::runtime_error("Card variation has a duplicate fairy_index");
             }
-            active_cards.at(fairy_index) = &card_data;
-            active_potion_names[fairy_index] = card_data.at("potion").get<std::string>();
+            cards_by_slot.at(fairy_index) = &card_data;
+
+            auto request = component_storage.get_component<PotionRequest>(request_cards[fairy_index]);
+            if (!request.has_value()) {
+                throw std::runtime_error("Potion request entity is missing its component");
+            }
+            request->get().active = fairy_index < active_request_count;
+            request->get().potion_name = card_data.at("potion").get<std::string>();
             for (const auto& option : card_data.at("options")) {
-                active_recipe_options[fairy_index].push_back({
-                    ingredient_index(option.at(0).get<std::string>()),
-                    ingredient_index(option.at(1).get<std::string>())
+                request->get().recipe_options.push_back({
+                    ingredient_entity(option.at(0).get<std::string>()),
+                    ingredient_entity(option.at(1).get<std::string>())
                 });
             }
         }
-        const std::size_t active_fairy_count = day.has_fourth_fairy ? 4 :
-                                               (day.has_third_fairy ? 3 : 2);
-        for (std::size_t i = 0; i < active_fairy_count; ++i) {
-            if (!active_cards[i]) {
+        for (std::size_t i = 0; i < active_request_count; ++i) {
+            if (!cards_by_slot[i]) {
                 throw std::runtime_error("Card variation is missing an active fairy card");
             }
         }
+        const auto request_for = [&](std::size_t slot) -> PotionRequest& {
+            return component_storage.get_component<PotionRequest>(request_cards.at(slot))->get();
+        };
 
         for (Entity potion_label : {truth_potion_label, love_potion_label,
                                     third_potion_label, fourth_potion_label}) {
@@ -1500,15 +1465,15 @@ int main(int argc, char* argv[]) {
                love_recipe_first_label, love_recipe_second_label, love_recipe_third_label,
                    fairy_layouts.at("second"));
         set_text(truth_request_label, "needs");
-        set_text(truth_potion_label, active_potion_names[0]);
-        set_text(truth_recipe_label, active_cards[0]->at("recipe").get<std::string>());
-        set_text(truth_recipe_second_label, active_cards[0]->at("recipe_second").get<std::string>());
-        set_text(truth_recipe_third_label, active_cards[0]->value("recipe_third", ""));
+        set_text(truth_potion_label, request_for(0).potion_name);
+        set_text(truth_recipe_label, cards_by_slot[0]->at("recipe").get<std::string>());
+        set_text(truth_recipe_second_label, cards_by_slot[0]->at("recipe_second").get<std::string>());
+        set_text(truth_recipe_third_label, cards_by_slot[0]->value("recipe_third", ""));
         set_text(love_request_label, "needs");
-        set_text(love_potion_label, active_potion_names[1]);
-        set_text(love_recipe_first_label, active_cards[1]->at("recipe").get<std::string>());
-        set_text(love_recipe_second_label, active_cards[1]->at("recipe_second").get<std::string>());
-        set_text(love_recipe_third_label, active_cards[1]->value("recipe_third", ""));
+        set_text(love_potion_label, request_for(1).potion_name);
+        set_text(love_recipe_first_label, cards_by_slot[1]->at("recipe").get<std::string>());
+        set_text(love_recipe_second_label, cards_by_slot[1]->at("recipe_second").get<std::string>());
+        set_text(love_recipe_third_label, cards_by_slot[1]->value("recipe_third", ""));
 
         if (day.has_third_fairy) {
             component_storage.add_component<Images>(third_fairy, Images{
@@ -1522,10 +1487,10 @@ int main(int argc, char* argv[]) {
             set_text(third_fairy_label, day.third_fairy_name);
             component_storage.add_component<Color>(third_recipe_card, Color{62, 40, 88, 255});
             set_text(third_request_label, "needs");
-            set_text(third_potion_label, active_potion_names[2]);
-            set_text(third_recipe_label, active_cards[2]->at("recipe").get<std::string>());
-            set_text(third_recipe_second_label, active_cards[2]->at("recipe_second").get<std::string>());
-            set_text(third_recipe_third_label, active_cards[2]->value("recipe_third", ""));
+            set_text(third_potion_label, request_for(2).potion_name);
+            set_text(third_recipe_label, cards_by_slot[2]->at("recipe").get<std::string>());
+            set_text(third_recipe_second_label, cards_by_slot[2]->at("recipe_second").get<std::string>());
+            set_text(third_recipe_third_label, cards_by_slot[2]->value("recipe_third", ""));
         } else {
             // Remove Day 2-only art and labels before showing a two-fairy day.
             component_storage.remove_component<Images>(third_fairy);
@@ -1551,10 +1516,10 @@ int main(int argc, char* argv[]) {
             set_text(fourth_fairy_label, day.fourth_fairy_name);
             component_storage.add_component<Color>(fourth_recipe_card, Color{62, 40, 88, 255});
             set_text(fourth_request_label, "needs");
-            set_text(fourth_potion_label, active_potion_names[3]);
-            set_text(fourth_recipe_label, active_cards[3]->at("recipe").get<std::string>());
-            set_text(fourth_recipe_second_label, active_cards[3]->at("recipe_second").get<std::string>());
-            set_text(fourth_recipe_third_label, active_cards[3]->value("recipe_third", ""));
+            set_text(fourth_potion_label, request_for(3).potion_name);
+            set_text(fourth_recipe_label, cards_by_slot[3]->at("recipe").get<std::string>());
+            set_text(fourth_recipe_second_label, cards_by_slot[3]->at("recipe_second").get<std::string>());
+            set_text(fourth_recipe_third_label, cards_by_slot[3]->value("recipe_third", ""));
         } else {
             // Remove Day 3-only art and labels before showing an earlier day.
             component_storage.remove_component<Images>(fourth_fairy);
@@ -1568,10 +1533,12 @@ int main(int argc, char* argv[]) {
             set_text(fourth_recipe_third_label, "");
         }
 
-        for (std::size_t i = 0; i < ingredient_buttons.size(); ++i) {
-            ingredient_buttons[i].stock = variation.at("ingredient_stock").at(i).get<int>();
-            set_text(ingredient_buttons[i].count_label,
-                     "x" + std::to_string(ingredient_buttons[i].stock));
+        for (std::size_t i = 0; i < potion_witch_ui.at("ingredients").size(); ++i) {
+            const std::string ingredient_name = potion_witch_ui.at("ingredients").at(i)
+                .at("name").get<std::string>();
+            Entity ingredient = ingredient_entity(ingredient_name);
+            component_storage.get_component<PotionIngredient>(ingredient)->get().stock =
+                variation.at("ingredient_stock").at(i).get<int>();
         }
 
         const std::string day_label_key = "entity.id.day_label";
@@ -1582,15 +1549,11 @@ int main(int argc, char* argv[]) {
                       (day.has_third_fairy ? "all three fairies" : "both fairies")));
         }
 
-        first_fairy_complete = false;
-        second_fairy_complete = false;
-        third_fairy_complete = false;
-        fourth_fairy_complete = false;
-        selected_ingredient_indices.clear();
-        highlighted_request_index = -1;
-        refresh_selected_ingredients();
-        refresh_potion_request_highlight();
-        set_cauldron_status("Pick up to two ingredients.");
+        cauldron->get().selected_ingredients.clear();
+        cauldron->get().highlighted_request = POTION_NO_ENTITY;
+        cauldron->get().status = "Pick up to two ingredients.";
+        cauldron->get().brew_requested = false;
+        potion_ui_system.update(component_storage, blackboard);
     };
 
     // These labels are not part of the normal two-fairy text list, so clear them explicitly.
@@ -1612,12 +1575,14 @@ int main(int argc, char* argv[]) {
     };
 
     auto show_day_complete = [&]() {
+        const int completed_day = component_storage
+            .get_component<PotionDayState>(potion_controller)->get().current_day;
         blackboard.set<std::string>("potion_witch.state", "day_complete");
         component_storage.add_component<Color>(day_complete_overlay, Color{38, 22, 62, 255});
         component_storage.add_component<Color>(day_complete_panel, Color{62, 40, 88, 255});
 
         set_text(day_complete_title,
-                 "Day " + std::to_string(current_day + 1) + " Finished!");
+                 "Day " + std::to_string(completed_day + 1) + " Finished!");
         set_text(day_complete_message, "All fairies received their potions.");
         set_text(day_complete_hint, "New fairies and ingredients await.");
         component_storage.add_component<Color>(next_day_button, Color{190, 150, 100, 255});
@@ -1925,6 +1890,8 @@ int main(int argc, char* argv[]) {
             const double mouse_y = blackboard.get_or<double>("mouse.y", 0.0);
             const bool clicked_next_day = mouse_x >= 310.0 && mouse_x <= 490.0 &&
                                           mouse_y >= 195.0 && mouse_y <= 245.0;
+            const int current_day = component_storage
+                .get_component<PotionDayState>(potion_controller)->get().current_day;
 
             if (clicked_next_day && current_day < 2) {
                 blackboard.set<std::string>("potion_witch.state", "playing");
@@ -1961,7 +1928,8 @@ int main(int argc, char* argv[]) {
                 set_text(win_hint, "");
                 set_text(play_again_label, "");
                 restore_playing_text();
-                current_card_variation = (current_card_variation + 1) %
+                auto day_state = component_storage.get_component<PotionDayState>(potion_controller);
+                day_state->get().card_variation = (day_state->get().card_variation + 1) %
                     static_cast<int>(potion_witch_card_variations.size());
                 load_day(0);
                 // A replay starts with no selected card; consume the button
@@ -1970,186 +1938,17 @@ int main(int argc, char* argv[]) {
             }
         }
 
-        if (blackboard.get_or<std::string>("potion_witch.state", "title") == "playing" &&
-            blackboard.get_or<bool>("mouse.clicked", false)) {
-            const double mouse_x = blackboard.get_or<double>("mouse.x", 0.0);
-            const double mouse_y = blackboard.get_or<double>("mouse.y", 0.0);
-            const auto clicked_box = [&](double x, double y, double width, double height) {
-                return mouse_x >= x && mouse_x <= x + width &&
-                       mouse_y >= y && mouse_y <= y + height;
-            };
-
-            if (clicked_box(clear_button_rect.x, clear_button_rect.y,
-                            clear_button_rect.width, clear_button_rect.height)) {
-                selected_ingredient_indices.clear();
-                refresh_selected_ingredients();
-                set_cauldron_status("Cauldron cleared.");
-            } else if (clicked_box(brew_button_rect.x, brew_button_rect.y,
-                                   brew_button_rect.width, brew_button_rect.height)) {
-                if (selected_ingredient_indices.empty()) {
-                    set_cauldron_status("Choose ingredients before brewing.");
-                } else {
-                    const auto has_pair = [&](int first, int second) {
-                        return selected_ingredient_indices.size() == 2 &&
-                            ((selected_ingredient_indices[0] == first &&
-                              selected_ingredient_indices[1] == second) ||
-                             (selected_ingredient_indices[0] == second &&
-                              selected_ingredient_indices[1] == first));
-                    };
-                    const DayConfig& day = days[current_day];
-                    const auto makes_potion = [&](std::size_t potion_index) {
-                        return std::any_of(active_recipe_options[potion_index].begin(),
-                                           active_recipe_options[potion_index].end(),
-                                           [&](const std::array<int, 2>& option) {
-                                               return has_pair(option[0], option[1]);
-                                           });
-                    };
-                    const bool makes_truth = makes_potion(0);
-                    const bool makes_love = makes_potion(1);
-                    const bool makes_starlight = day.has_third_fairy && makes_potion(2);
-                    const bool makes_apricot = day.has_fourth_fairy && makes_potion(3);
-                    bool brewed = false;
-
-                    if (makes_truth && !first_fairy_complete) {
-                        first_fairy_complete = true;
-                        brewed = true;
-                        set_text(truth_request_label, "received");
-                        set_cauldron_status(active_potion_names[0] + " brewed for " +
-                                            day.first_fairy_name + "!");
-                    } else if (makes_love && !second_fairy_complete) {
-                        second_fairy_complete = true;
-                        brewed = true;
-                        set_text(love_request_label, "received");
-                        set_cauldron_status(active_potion_names[1] + " brewed for " +
-                                            day.second_fairy_name + "!");
-                    } else if (makes_starlight && !third_fairy_complete) {
-                        third_fairy_complete = true;
-                        brewed = true;
-                        set_text(third_request_label, "received");
-                        set_cauldron_status(active_potion_names[2] + " brewed for " +
-                                            day.third_fairy_name + "!");
-                    } else if (makes_apricot && !fourth_fairy_complete) {
-                        fourth_fairy_complete = true;
-                        brewed = true;
-                        set_text(fourth_request_label, "received");
-                        set_cauldron_status(active_potion_names[3] + " brewed for " +
-                                            day.fourth_fairy_name + "!");
-                    } else if ((makes_truth && first_fairy_complete) ||
-                               (makes_love && second_fairy_complete) ||
-                               (makes_starlight && third_fairy_complete) ||
-                               (makes_apricot && fourth_fairy_complete)) {
-                        set_cauldron_status("That fairy already has their potion.");
-                    } else {
-                        set_cauldron_status("Those ingredients do not match a request.");
-                    }
-
-                    if (brewed) {
-                        for (int index : selected_ingredient_indices) {
-                            IngredientButton& ingredient = ingredient_buttons[index];
-                            --ingredient.stock;
-                            component_storage.get_component<Text>(ingredient.count_label)->get().content =
-                                "x" + std::to_string(ingredient.stock);
-                        }
-                        selected_ingredient_indices.clear();
-                        highlighted_request_index = -1;
-                        refresh_selected_ingredients();
-                        refresh_potion_request_highlight();
-
-                        const auto potion_still_possible = [&](std::size_t potion_index) {
-                            return std::any_of(active_recipe_options[potion_index].begin(),
-                                               active_recipe_options[potion_index].end(),
-                                               [&](const std::array<int, 2>& option) {
-                                                   return ingredient_buttons[option[0]].stock > 0 &&
-                                                          ingredient_buttons[option[1]].stock > 0;
-                                               });
-                        };
-                        const bool truth_still_possible = potion_still_possible(0);
-                        const bool love_still_possible = potion_still_possible(1);
-                        const bool starlight_still_possible = potion_still_possible(2);
-                        const bool apricot_still_possible = potion_still_possible(3);
-                        const bool a_required_recipe_is_impossible =
-                            (!first_fairy_complete && !truth_still_possible) ||
-                            (!second_fairy_complete && !love_still_possible) ||
-                            (day.has_third_fairy && !third_fairy_complete &&
-                             !starlight_still_possible) ||
-                            (day.has_fourth_fairy && !fourth_fairy_complete &&
-                             !apricot_still_possible);
-                        const bool all_fairies_complete = first_fairy_complete &&
-                            second_fairy_complete &&
-                            (!day.has_third_fairy || third_fairy_complete) &&
-                            (!day.has_fourth_fairy || fourth_fairy_complete);
-
-                        if (a_required_recipe_is_impossible) {
-                            show_lose();
-                        } else if (all_fairies_complete) {
-                            if (current_day >= 2) {
-                                show_win();
-                            } else {
-                                show_day_complete();
-                            }
-                        }
-                    }
-                }
-            } else {
-                bool selected_potion_request = false;
-                for (std::size_t i = 0; i < potion_requests.size(); ++i) {
-                    const PotionRequest& request = potion_requests[i];
-                    if (!component_storage.has_component<Images>(request.fairy) ||
-                        !component_storage.has_component<Color>(request.card)) {
-                        continue;
-                    }
-
-                    const auto fairy_position = component_storage.get_component<Position>(request.fairy);
-                    const auto fairy_size = component_storage.get_component<Size>(request.fairy);
-                    const auto card_position = component_storage.get_component<Position>(request.card);
-                    const auto card_size = component_storage.get_component<Size>(request.card);
-                    if (!fairy_position.has_value() || !fairy_size.has_value() ||
-                        !card_position.has_value() || !card_size.has_value()) {
-                        continue;
-                    }
-
-                    const bool clicked_fairy = clicked_box(fairy_position->get().x,
-                                                           fairy_position->get().y,
-                                                           fairy_size->get().width,
-                                                           fairy_size->get().height);
-                    const bool clicked_potion = clicked_box(card_position->get().x,
-                                                            card_position->get().y,
-                                                            card_size->get().width,
-                                                            card_size->get().height);
-                    if (!clicked_fairy && !clicked_potion) continue;
-
-                    highlighted_request_index = static_cast<int>(i);
-                    refresh_potion_request_highlight();
-                    set_cauldron_status(active_potion_names[i] + " highlighted.");
-                    selected_potion_request = true;
-                    break;
-                }
-
-                if (!selected_potion_request) {
-                    for (std::size_t i = 0; i < ingredient_buttons.size(); ++i) {
-                        const auto& ingredient = ingredient_buttons[i];
-                        if (!clicked_box(ingredient.x, ingredient.y,
-                                         ingredient.width, ingredient.height)) continue;
-
-                        auto selected = std::find(selected_ingredient_indices.begin(),
-                                                  selected_ingredient_indices.end(),
-                                                  static_cast<int>(i));
-                        if (selected != selected_ingredient_indices.end()) {
-                            selected_ingredient_indices.erase(selected);
-                            set_cauldron_status(ingredient.name + " removed.");
-                        } else if (ingredient.stock == 0) {
-                            set_cauldron_status("There is no " + ingredient.name + " left.");
-                        } else if (selected_ingredient_indices.size() == 2) {
-                            set_cauldron_status("The cauldron can hold two ingredients.");
-                        } else {
-                            selected_ingredient_indices.push_back(static_cast<int>(i));
-                            set_cauldron_status(ingredient.name + " added to the cauldron.");
-                        }
-                        refresh_selected_ingredients();
-                        break;
-                    }
-                }
-            }
+        // Potion Witch game rules run as focused ECS systems. The main loop only
+        // delegates input, resolves the domain outcome, and presents overlays.
+        potion_input_system.update(component_storage, blackboard);
+        const PotionBrewOutcome brew_outcome = potion_brewing_system.update(component_storage);
+        potion_ui_system.update(component_storage, blackboard);
+        if (brew_outcome == PotionBrewOutcome::Lose) {
+            show_lose();
+        } else if (brew_outcome == PotionBrewOutcome::Win) {
+            show_win();
+        } else if (brew_outcome == PotionBrewOutcome::DayComplete) {
+            show_day_complete();
         }
 
         // Capture step_requested before simulation clears it (for timer logic)

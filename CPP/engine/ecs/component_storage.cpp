@@ -252,6 +252,56 @@ const std::unordered_map<Entity, AnimationState>& ComponentStorage::get_storage<
     return animation_states_;
 }
 
+template<>
+std::unordered_map<Entity, PotionIngredient>& ComponentStorage::get_storage<PotionIngredient>() {
+    return potion_ingredients_;
+}
+
+template<>
+const std::unordered_map<Entity, PotionIngredient>& ComponentStorage::get_storage<PotionIngredient>() const {
+    return potion_ingredients_;
+}
+
+template<>
+std::unordered_map<Entity, PotionRequest>& ComponentStorage::get_storage<PotionRequest>() {
+    return potion_requests_;
+}
+
+template<>
+const std::unordered_map<Entity, PotionRequest>& ComponentStorage::get_storage<PotionRequest>() const {
+    return potion_requests_;
+}
+
+template<>
+std::unordered_map<Entity, PotionCauldron>& ComponentStorage::get_storage<PotionCauldron>() {
+    return potion_cauldrons_;
+}
+
+template<>
+const std::unordered_map<Entity, PotionCauldron>& ComponentStorage::get_storage<PotionCauldron>() const {
+    return potion_cauldrons_;
+}
+
+template<>
+std::unordered_map<Entity, PotionDayState>& ComponentStorage::get_storage<PotionDayState>() {
+    return potion_day_states_;
+}
+
+template<>
+const std::unordered_map<Entity, PotionDayState>& ComponentStorage::get_storage<PotionDayState>() const {
+    return potion_day_states_;
+}
+
+template<>
+std::unordered_map<Entity, PotionActionButton>& ComponentStorage::get_storage<PotionActionButton>() {
+    return potion_action_buttons_;
+}
+
+template<>
+const std::unordered_map<Entity, PotionActionButton>& ComponentStorage::get_storage<PotionActionButton>() const {
+    return potion_action_buttons_;
+}
+
 // Template method implementations
 
 template<typename T>
@@ -506,3 +556,38 @@ template std::vector<Entity> ComponentStorage::entities_with_component<BlockType
 template std::vector<Entity> ComponentStorage::entities_with_component<Matched>() const;
 template std::vector<Entity> ComponentStorage::entities_with_component<Falling>() const;
 template std::vector<Entity> ComponentStorage::entities_with_component<AnimationState>() const;
+template void ComponentStorage::add_component<PotionIngredient>(Entity, const PotionIngredient&);
+template void ComponentStorage::add_component<PotionRequest>(Entity, const PotionRequest&);
+template void ComponentStorage::add_component<PotionCauldron>(Entity, const PotionCauldron&);
+template void ComponentStorage::add_component<PotionDayState>(Entity, const PotionDayState&);
+template void ComponentStorage::add_component<PotionActionButton>(Entity, const PotionActionButton&);
+
+template std::optional<std::reference_wrapper<PotionIngredient>> ComponentStorage::get_component<PotionIngredient>(Entity);
+template std::optional<std::reference_wrapper<PotionRequest>> ComponentStorage::get_component<PotionRequest>(Entity);
+template std::optional<std::reference_wrapper<PotionCauldron>> ComponentStorage::get_component<PotionCauldron>(Entity);
+template std::optional<std::reference_wrapper<PotionDayState>> ComponentStorage::get_component<PotionDayState>(Entity);
+template std::optional<std::reference_wrapper<PotionActionButton>> ComponentStorage::get_component<PotionActionButton>(Entity);
+
+template std::optional<std::reference_wrapper<const PotionIngredient>> ComponentStorage::get_component<PotionIngredient>(Entity) const;
+template std::optional<std::reference_wrapper<const PotionRequest>> ComponentStorage::get_component<PotionRequest>(Entity) const;
+template std::optional<std::reference_wrapper<const PotionCauldron>> ComponentStorage::get_component<PotionCauldron>(Entity) const;
+template std::optional<std::reference_wrapper<const PotionDayState>> ComponentStorage::get_component<PotionDayState>(Entity) const;
+template std::optional<std::reference_wrapper<const PotionActionButton>> ComponentStorage::get_component<PotionActionButton>(Entity) const;
+
+template void ComponentStorage::remove_component<PotionIngredient>(Entity);
+template void ComponentStorage::remove_component<PotionRequest>(Entity);
+template void ComponentStorage::remove_component<PotionCauldron>(Entity);
+template void ComponentStorage::remove_component<PotionDayState>(Entity);
+template void ComponentStorage::remove_component<PotionActionButton>(Entity);
+
+template bool ComponentStorage::has_component<PotionIngredient>(Entity) const;
+template bool ComponentStorage::has_component<PotionRequest>(Entity) const;
+template bool ComponentStorage::has_component<PotionCauldron>(Entity) const;
+template bool ComponentStorage::has_component<PotionDayState>(Entity) const;
+template bool ComponentStorage::has_component<PotionActionButton>(Entity) const;
+
+template std::vector<Entity> ComponentStorage::entities_with_component<PotionIngredient>() const;
+template std::vector<Entity> ComponentStorage::entities_with_component<PotionRequest>() const;
+template std::vector<Entity> ComponentStorage::entities_with_component<PotionCauldron>() const;
+template std::vector<Entity> ComponentStorage::entities_with_component<PotionDayState>() const;
+template std::vector<Entity> ComponentStorage::entities_with_component<PotionActionButton>() const;

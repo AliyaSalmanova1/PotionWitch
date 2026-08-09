@@ -2,6 +2,8 @@
 #define COMPONENTS_HPP
 
 #include <cstdint>
+#include <array>
+#include <limits>
 #include <string>
 #include <vector>
 #include <SDL3/SDL.h>
@@ -404,6 +406,59 @@ struct AnimationState {
     std::string current_state = "idle";   // Named animation state
     std::string previous_state = "";      // Previous state for change detection
     bool state_changed = false;           // True on the frame a transition was processed
+};
+
+// ---------------------------------------------------------------------------
+// Potion Witch gameplay components
+// ---------------------------------------------------------------------------
+
+constexpr Entity POTION_NO_ENTITY = std::numeric_limits<Entity>::max();
+
+/** Gameplay inventory data attached to an ingredient-card entity. */
+struct PotionIngredient {
+    std::string name;
+    std::string image_filename;
+    int stock = 0;
+    Entity count_label = POTION_NO_ENTITY;
+};
+
+/** Gameplay data attached to a fairy's potion-request card entity. */
+struct PotionRequest {
+    int slot = 0;
+    Entity fairy = POTION_NO_ENTITY;
+    Entity request_label = POTION_NO_ENTITY;
+    std::string potion_name;
+    std::vector<std::array<Entity, 2>> recipe_options;
+    bool active = false;
+    bool completed = false;
+};
+
+/** Singleton cauldron-selection state and references to its ECS presentation. */
+struct PotionCauldron {
+    std::vector<Entity> selected_ingredients;
+    Entity selected_label = POTION_NO_ENTITY;
+    Entity status_label = POTION_NO_ENTITY;
+    std::array<Entity, 2> selected_icons {POTION_NO_ENTITY, POTION_NO_ENTITY};
+    Entity highlighted_request = POTION_NO_ENTITY;
+    std::string status = "Pick up to two ingredients.";
+    bool brew_requested = false;
+};
+
+/** Singleton state for the active data-driven Potion Witch day. */
+struct PotionDayState {
+    int current_day = 0;
+    int card_variation = 0;
+    int active_request_count = 0;
+};
+
+enum class PotionAction {
+    Clear,
+    Brew
+};
+
+/** Marks a UI card entity as a Potion Witch action button. */
+struct PotionActionButton {
+    PotionAction action = PotionAction::Clear;
 };
 
 #endif // COMPONENTS_HPP
