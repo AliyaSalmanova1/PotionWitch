@@ -134,6 +134,92 @@
       }
     ]
   },
+  "potion_witch_card_variations": [
+    {
+      "days": [
+        {
+          "ingredient_stock": [2, 1, 1, 1],
+          "cards": [
+            { "potion": "Truth Potion", "recipe": "Mirrorleaf", "recipe_second": "Moonwater", "options": [["Mirrorleaf", "Moonwater"]] },
+            { "potion": "Love Potion", "recipe": "Rose Petal + Honey", "recipe_second": "or Rose Petal + Moonwater", "options": [["Rose Petal", "Honey"], ["Rose Petal", "Moonwater"]] }
+          ]
+        },
+        {
+          "ingredient_stock": [2, 1, 2, 1],
+          "cards": [
+            { "potion": "Truth Potion", "recipe": "Mirrorleaf", "recipe_second": "Moonwater", "options": [["Mirrorleaf", "Moonwater"]] },
+            { "potion": "Love Potion", "recipe": "Rose Petal", "recipe_second": "Honey", "options": [["Rose Petal", "Honey"]] },
+            { "potion": "Starlight Tonic", "recipe": "Rose Petal or Honey", "recipe_second": "with Moonwater", "options": [["Rose Petal", "Moonwater"], ["Honey", "Moonwater"]] }
+          ]
+        },
+        {
+          "ingredient_stock": [2, 2, 2, 2],
+          "cards": [
+            { "potion": "Truth Potion", "recipe": "Mirrorleaf", "recipe_second": "Moonwater", "options": [["Mirrorleaf", "Moonwater"]] },
+            { "potion": "Love Potion", "recipe": "Rose Petal", "recipe_second": "Honey", "options": [["Rose Petal", "Honey"]] },
+            { "potion": "Starlight Tonic", "recipe": "Rose Petal or Honey", "recipe_second": "with Moonwater", "options": [["Rose Petal", "Moonwater"], ["Honey", "Moonwater"]] },
+            { "potion": "Apricot Elixir", "recipe": "Honey + Mirrorleaf", "recipe_second": "or Honey + Moonwater", "options": [["Honey", "Mirrorleaf"], ["Honey", "Moonwater"]] }
+          ]
+        }
+      ]
+    },
+    {
+      "days": [
+        {
+          "ingredient_stock": [2, 2, 1, 1],
+          "cards": [
+            { "potion": "Clarity Draught", "recipe": "Honey or Mirrorleaf", "recipe_second": "with Moonwater", "options": [["Honey", "Moonwater"], ["Mirrorleaf", "Moonwater"]] },
+            { "potion": "Kindness Brew", "recipe": "Rose Petal", "recipe_second": "Honey", "options": [["Rose Petal", "Honey"]] }
+          ]
+        },
+        {
+          "ingredient_stock": [2, 2, 2, 1],
+          "cards": [
+            { "potion": "Mirror Mist", "recipe": "Mirrorleaf", "recipe_second": "Moonwater", "options": [["Mirrorleaf", "Moonwater"]] },
+            { "potion": "Heart Bloom", "recipe": "Rose Petal + Honey", "recipe_second": "or Rose Petal + Mirrorleaf", "options": [["Rose Petal", "Honey"], ["Rose Petal", "Mirrorleaf"]] },
+            { "potion": "Lantern Tonic", "recipe": "Honey", "recipe_second": "Moonwater", "options": [["Honey", "Moonwater"]] }
+          ]
+        },
+        {
+          "ingredient_stock": [2, 2, 2, 2],
+          "cards": [
+            { "potion": "Frost Potion", "recipe": "Mirrorleaf", "recipe_second": "Moonwater", "options": [["Mirrorleaf", "Moonwater"]] },
+            { "potion": "Sunset Sip", "recipe": "Rose Petal", "recipe_second": "Honey", "options": [["Rose Petal", "Honey"]] },
+            { "potion": "Star Dew", "recipe": "Rose Petal or Honey", "recipe_second": "with Moonwater", "options": [["Rose Petal", "Moonwater"], ["Honey", "Moonwater"]] },
+            { "potion": "Golden Elixir", "recipe": "Honey", "recipe_second": "Mirrorleaf", "options": [["Honey", "Mirrorleaf"]] }
+          ]
+        }
+      ]
+    },
+    {
+      "days": [
+        {
+          "ingredient_stock": [2, 1, 2, 1],
+          "cards": [
+            { "potion": "Moonveil", "recipe": "Mirrorleaf", "recipe_second": "Moonwater", "options": [["Mirrorleaf", "Moonwater"]] },
+            { "potion": "Charm Potion", "recipe": "Rose Petal + Honey", "recipe_second": "or Rose Petal + Moonwater", "options": [["Rose Petal", "Honey"], ["Rose Petal", "Moonwater"]] }
+          ]
+        },
+        {
+          "ingredient_stock": [2, 2, 2, 1],
+          "cards": [
+            { "potion": "Sight Brew", "recipe": "Mirrorleaf", "recipe_second": "Moonwater", "options": [["Mirrorleaf", "Moonwater"]] },
+            { "potion": "Rose Tonic", "recipe": "Rose Petal", "recipe_second": "Honey", "options": [["Rose Petal", "Honey"]] },
+            { "potion": "Comet Drink", "recipe": "Rose Petal or Honey", "recipe_second": "with Moonwater", "options": [["Rose Petal", "Moonwater"], ["Honey", "Moonwater"]] }
+          ]
+        },
+        {
+          "ingredient_stock": [2, 2, 2, 2],
+          "cards": [
+            { "potion": "Twilight Draught", "recipe": "Mirrorleaf", "recipe_second": "Moonwater", "options": [["Mirrorleaf", "Moonwater"]] },
+            { "potion": "Amity Elixir", "recipe": "Rose Petal + Honey", "recipe_second": "or Rose Petal + Mirrorleaf", "options": [["Rose Petal", "Honey"], ["Rose Petal", "Mirrorleaf"]] },
+            { "potion": "Spark Potion", "recipe": "Rose Petal", "recipe_second": "Moonwater", "options": [["Rose Petal", "Moonwater"]] },
+            { "potion": "Nectar Brew", "recipe": "Honey + Mirrorleaf", "recipe_second": "or Honey + Moonwater", "options": [["Honey", "Mirrorleaf"], ["Honey", "Moonwater"]] }
+          ]
+        }
+      ]
+    }
+  ],
   "grid": {
     "rows": 8,
     "cols": 8,

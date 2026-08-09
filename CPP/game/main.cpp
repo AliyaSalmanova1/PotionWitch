@@ -397,6 +397,8 @@ int main(int argc, char* argv[]) {
     nlohmann::json game_data;
     ui_file >> game_data;
     const auto& potion_witch_ui = game_data.at("potion_witch_ui");
+    const auto& potion_witch_card_variations =
+        game_data.at("potion_witch_card_variations");
     struct UiRect {
         float x;
         float y;
@@ -1274,16 +1276,19 @@ int main(int argc, char* argv[]) {
         }
     };
 
+    std::array<std::string, 4> active_potion_names;
+    std::array<std::vector<std::array<int, 2>>, 4> active_recipe_options;
+    int current_card_variation = 0;
+
     struct PotionRequest {
         Entity fairy;
         Entity card;
-        std::string potion_name;
     };
     const std::array<PotionRequest, 4> potion_requests {{
-        {first_fairy, truth_recipe_card, "Truth Potion"},
-        {second_fairy, love_recipe_card, "Love Potion"},
-        {third_fairy, third_recipe_card, "Starlight Tonic"},
-        {fourth_fairy, fourth_recipe_card, "Apricot Elixir"}
+        {first_fairy, truth_recipe_card},
+        {second_fairy, love_recipe_card},
+        {third_fairy, third_recipe_card},
+        {fourth_fairy, fourth_recipe_card}
     }};
     int highlighted_request_index = -1;
 
@@ -1395,8 +1400,32 @@ int main(int argc, char* argv[]) {
         current_day = day_index;
         const DayConfig& day = days[day_index];
         const auto& fairy_layouts = potion_witch_ui.at("fairy_layouts").at(day_index);
-        const float potion_title_font_size = day.has_fourth_fairy ? 16.0f : 20.0f;
-        const float recipe_font_size = day.has_fourth_fairy ? 11.0f : 15.0f;
+        const auto& variation = potion_witch_card_variations
+            .at(current_card_variation).at("days").at(day_index);
+        const auto& cards = variation.at("cards");
+        const float potion_title_font_size = day.has_fourth_fairy ? 13.0f : 20.0f;
+        const float recipe_font_size = day.has_fourth_fairy ? 9.0f :
+            (day.has_third_fairy ? 11.0f : 15.0f);
+
+        for (std::size_t i = 0; i < active_recipe_options.size(); ++i) {
+            active_potion_names[i].clear();
+            active_recipe_options[i].clear();
+        }
+        const auto ingredient_index = [](const std::string& ingredient) {
+            if (ingredient == "Rose Petal") return 0;
+            if (ingredient == "Honey") return 1;
+            if (ingredient == "Moonwater") return 2;
+            return 3;  // Mirrorleaf
+        };
+        for (std::size_t i = 0; i < cards.size(); ++i) {
+            active_potion_names[i] = cards.at(i).at("potion").get<std::string>();
+            for (const auto& option : cards.at(i).at("options")) {
+                active_recipe_options[i].push_back({
+                    ingredient_index(option.at(0).get<std::string>()),
+                    ingredient_index(option.at(1).get<std::string>())
+                });
+            }
+        }
 
         for (Entity potion_label : {truth_potion_label, love_potion_label,
                                     third_potion_label, fourth_potion_label}) {
@@ -1426,14 +1455,13 @@ int main(int argc, char* argv[]) {
                    love_recipe_first_label, love_recipe_second_label,
                    fairy_layouts.at("second"));
         set_text(truth_request_label, "needs");
-        set_text(truth_potion_label, "Truth Potion");
-        set_text(truth_recipe_label, "Mirrorleaf");
-        set_text(truth_recipe_second_label, "Moonwater");
+        set_text(truth_potion_label, active_potion_names[0]);
+        set_text(truth_recipe_label, cards.at(0).at("recipe").get<std::string>());
+        set_text(truth_recipe_second_label, cards.at(0).at("recipe_second").get<std::string>());
         set_text(love_request_label, "needs");
-        set_text(love_potion_label, "Love Potion");
-        set_text(love_recipe_first_label, "Rose Petal");
-        set_text(love_recipe_second_label,
-             day.has_third_fairy ? "Honey" : "Honey or Moonwater");
+        set_text(love_potion_label, active_potion_names[1]);
+        set_text(love_recipe_first_label, cards.at(1).at("recipe").get<std::string>());
+        set_text(love_recipe_second_label, cards.at(1).at("recipe_second").get<std::string>());
 
         if (day.has_third_fairy) {
             component_storage.add_component<Images>(third_fairy, Images{
@@ -1446,9 +1474,9 @@ int main(int argc, char* argv[]) {
             set_text(third_fairy_label, day.third_fairy_name);
             component_storage.add_component<Color>(third_recipe_card, Color{62, 40, 88, 255});
             set_text(third_request_label, "needs");
-            set_text(third_potion_label, "Starlight Tonic");
-            set_text(third_recipe_label, "Rose Petal or Honey");
-            set_text(third_recipe_second_label, "with Moonwater");
+            set_text(third_potion_label, active_potion_names[2]);
+            set_text(third_recipe_label, cards.at(2).at("recipe").get<std::string>());
+            set_text(third_recipe_second_label, cards.at(2).at("recipe_second").get<std::string>());
         } else {
             // Remove Day 2-only art and labels before showing a two-fairy day.
             component_storage.remove_component<Images>(third_fairy);
@@ -1472,9 +1500,9 @@ int main(int argc, char* argv[]) {
             set_text(fourth_fairy_label, day.fourth_fairy_name);
             component_storage.add_component<Color>(fourth_recipe_card, Color{62, 40, 88, 255});
             set_text(fourth_request_label, "needs");
-            set_text(fourth_potion_label, "Apricot Elixir");
-            set_text(fourth_recipe_label, "Honey + Mirrorleaf");
-            set_text(fourth_recipe_second_label, "or Honey + Moonwater");
+            set_text(fourth_potion_label, active_potion_names[3]);
+            set_text(fourth_recipe_label, cards.at(3).at("recipe").get<std::string>());
+            set_text(fourth_recipe_second_label, cards.at(3).at("recipe_second").get<std::string>());
         } else {
             // Remove Day 3-only art and labels before showing an earlier day.
             component_storage.remove_component<Images>(fourth_fairy);
@@ -1488,7 +1516,7 @@ int main(int argc, char* argv[]) {
         }
 
         for (std::size_t i = 0; i < ingredient_buttons.size(); ++i) {
-            ingredient_buttons[i].stock = day.ingredient_stock[i];
+            ingredient_buttons[i].stock = variation.at("ingredient_stock").at(i).get<int>();
             set_text(ingredient_buttons[i].count_label,
                      "x" + std::to_string(ingredient_buttons[i].stock));
         }
@@ -1866,6 +1894,8 @@ int main(int argc, char* argv[]) {
                 set_text(win_hint, "");
                 set_text(play_again_label, "");
                 restore_playing_text();
+                current_card_variation = (current_card_variation + 1) %
+                    static_cast<int>(potion_witch_card_variations.size());
                 load_day(0);
             }
         }
@@ -1897,38 +1927,42 @@ int main(int argc, char* argv[]) {
                               selected_ingredient_indices[1] == first));
                     };
                     const DayConfig& day = days[current_day];
-                    const bool makes_truth = has_pair(2, 3);
-                    const bool makes_love = has_pair(0, 1) ||
-                        (!day.has_third_fairy && has_pair(0, 2));
-                    const bool makes_starlight = day.has_third_fairy &&
-                        (has_pair(0, 2) || has_pair(1, 2));
-                    const bool makes_apricot = day.has_fourth_fairy &&
-                        (has_pair(1, 3) || has_pair(1, 2));
+                    const auto makes_potion = [&](std::size_t potion_index) {
+                        return std::any_of(active_recipe_options[potion_index].begin(),
+                                           active_recipe_options[potion_index].end(),
+                                           [&](const std::array<int, 2>& option) {
+                                               return has_pair(option[0], option[1]);
+                                           });
+                    };
+                    const bool makes_truth = makes_potion(0);
+                    const bool makes_love = makes_potion(1);
+                    const bool makes_starlight = day.has_third_fairy && makes_potion(2);
+                    const bool makes_apricot = day.has_fourth_fairy && makes_potion(3);
                     bool brewed = false;
 
                     if (makes_truth && !first_fairy_complete) {
                         first_fairy_complete = true;
                         brewed = true;
                         set_text(truth_request_label, "received");
-                        set_cauldron_status("Truth Potion brewed for " +
+                        set_cauldron_status(active_potion_names[0] + " brewed for " +
                                             day.first_fairy_name + "!");
                     } else if (makes_love && !second_fairy_complete) {
                         second_fairy_complete = true;
                         brewed = true;
                         set_text(love_request_label, "received");
-                        set_cauldron_status("Love Potion brewed for " +
+                        set_cauldron_status(active_potion_names[1] + " brewed for " +
                                             day.second_fairy_name + "!");
                     } else if (makes_starlight && !third_fairy_complete) {
                         third_fairy_complete = true;
                         brewed = true;
                         set_text(third_request_label, "received");
-                        set_cauldron_status("Starlight Tonic brewed for " +
+                        set_cauldron_status(active_potion_names[2] + " brewed for " +
                                             day.third_fairy_name + "!");
                     } else if (makes_apricot && !fourth_fairy_complete) {
                         fourth_fairy_complete = true;
                         brewed = true;
                         set_text(fourth_request_label, "received");
-                        set_cauldron_status("Apricot Elixir brewed for " +
+                        set_cauldron_status(active_potion_names[3] + " brewed for " +
                                             day.fourth_fairy_name + "!");
                     } else if ((makes_truth && first_fairy_complete) ||
                                (makes_love && second_fairy_complete) ||
@@ -1951,15 +1985,18 @@ int main(int argc, char* argv[]) {
                         refresh_selected_ingredients();
                         refresh_potion_request_highlight();
 
-                        const bool truth_still_possible = ingredient_buttons[2].stock > 0 &&
-                                                          ingredient_buttons[3].stock > 0;
-                        const bool love_still_possible = ingredient_buttons[0].stock > 0 &&
-                            (ingredient_buttons[1].stock > 0 ||
-                             (!day.has_third_fairy && ingredient_buttons[2].stock > 0));
-                        const bool starlight_still_possible = ingredient_buttons[2].stock > 0 &&
-                            (ingredient_buttons[0].stock > 0 || ingredient_buttons[1].stock > 0);
-                        const bool apricot_still_possible = ingredient_buttons[1].stock > 0 &&
-                            (ingredient_buttons[2].stock > 0 || ingredient_buttons[3].stock > 0);
+                        const auto potion_still_possible = [&](std::size_t potion_index) {
+                            return std::any_of(active_recipe_options[potion_index].begin(),
+                                               active_recipe_options[potion_index].end(),
+                                               [&](const std::array<int, 2>& option) {
+                                                   return ingredient_buttons[option[0]].stock > 0 &&
+                                                          ingredient_buttons[option[1]].stock > 0;
+                                               });
+                        };
+                        const bool truth_still_possible = potion_still_possible(0);
+                        const bool love_still_possible = potion_still_possible(1);
+                        const bool starlight_still_possible = potion_still_possible(2);
+                        const bool apricot_still_possible = potion_still_possible(3);
                         const bool a_required_recipe_is_impossible =
                             (!first_fairy_complete && !truth_still_possible) ||
                             (!second_fairy_complete && !love_still_possible) ||
@@ -2013,7 +2050,7 @@ int main(int argc, char* argv[]) {
 
                     highlighted_request_index = static_cast<int>(i);
                     refresh_potion_request_highlight();
-                    set_cauldron_status(request.potion_name + " highlighted.");
+                    set_cauldron_status(active_potion_names[i] + " highlighted.");
                     selected_potion_request = true;
                     break;
                 }
