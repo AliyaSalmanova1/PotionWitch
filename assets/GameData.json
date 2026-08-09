@@ -27,37 +27,37 @@
         "card": { "x": 615.0, "y": 405.0, "width": 150.0, "height": 55.0 },
         "icon": { "x": 620.0, "y": 414.0, "width": 35.0, "height": 35.0 },
         "label": { "x": 660.0, "y": 434.0 },
-        "count": { "x": 738.0, "y": 434.0 }
+        "count": { "x": 660.0, "y": 416.0 }
       },
       {
         "name": "Honey", "image": "Honey.png", "stock": 1,
         "card": { "x": 615.0, "y": 340.0, "width": 150.0, "height": 55.0 },
         "icon": { "x": 620.0, "y": 349.0, "width": 35.0, "height": 35.0 },
         "label": { "x": 660.0, "y": 369.0 },
-        "count": { "x": 738.0, "y": 369.0 }
+        "count": { "x": 660.0, "y": 351.0 }
       },
       {
         "name": "Moonwater", "image": "Moonwater.png", "stock": 1,
         "card": { "x": 615.0, "y": 275.0, "width": 150.0, "height": 55.0 },
         "icon": { "x": 620.0, "y": 284.0, "width": 35.0, "height": 35.0 },
         "label": { "x": 660.0, "y": 304.0 },
-        "count": { "x": 738.0, "y": 304.0 }
+        "count": { "x": 660.0, "y": 286.0 }
       },
       {
         "name": "Mirrorleaf", "image": "Mirrorleaf.png", "stock": 1,
         "card": { "x": 615.0, "y": 210.0, "width": 150.0, "height": 55.0 },
         "icon": { "x": 620.0, "y": 219.0, "width": 35.0, "height": 35.0 },
         "label": { "x": 660.0, "y": 239.0 },
-        "count": { "x": 738.0, "y": 239.0 }
+        "count": { "x": 660.0, "y": 221.0 }
       }
     ],
     "cauldron_panel": { "x": 25.0, "y": 50.0, "width": 750.0, "height": 150.0 },
-    "cauldron": { "x": 343.0, "y": 80.0, "width": 115.0, "height": 90.0 },
+    "cauldron": { "x": 330.0, "y": 70.0, "width": 140.0, "height": 110.0 },
     "clear_button": { "x": 645.0, "y": 70.0, "width": 105.0, "height": 38.0 },
     "brew_button": { "x": 645.0, "y": 120.0, "width": 105.0, "height": 38.0 },
     "text_positions": {
       "ingredients_heading": { "x": 620.0, "y": 500.0 },
-      "cauldron_heading": { "x": 50.0, "y": 180.0 },
+      "cauldron_heading": { "x": 50.0, "y": 165.0 },
       "cauldron_hint": { "x": 50.0, "y": 158.0 },
       "selected": { "x": 50.0, "y": 135.0 },
       "status": { "x": 50.0, "y": 70.0 },
@@ -114,22 +114,22 @@
         "first": {
           "sprite": { "x": 68.0, "y": 440.0, "width": 65.0, "height": 65.0 },
           "label": { "x": 65.0, "y": 415.0 },
-          "request": { "needs": { "x": 80.0, "y": 390.0 }, "card": { "x": 35.0, "y": 220.0, "width": 130.0, "height": 300.0 }, "potion": { "x": 43.0, "y": 335.0 }, "recipe": { "x": 43.0, "y": 310.0 }, "recipe_second": { "x": 43.0, "y": 287.0 } }
+          "request": { "needs": { "x": 80.0, "y": 390.0 }, "card": { "x": 35.0, "y": 220.0, "width": 130.0, "height": 300.0 }, "potion": { "x": 43.0, "y": 335.0 }, "recipe": { "x": 43.0, "y": 310.0 }, "recipe_second": { "x": 43.0, "y": 287.0 }, "recipe_third": { "x": 43.0, "y": 264.0 } }
         },
         "second": {
           "sprite": { "x": 208.0, "y": 440.0, "width": 65.0, "height": 65.0 },
           "label": { "x": 194.0, "y": 415.0 },
-          "request": { "needs": { "x": 220.0, "y": 390.0 }, "card": { "x": 175.0, "y": 220.0, "width": 130.0, "height": 300.0 }, "potion": { "x": 183.0, "y": 335.0 }, "recipe": { "x": 183.0, "y": 310.0 }, "recipe_second": { "x": 183.0, "y": 287.0 } }
+          "request": { "needs": { "x": 220.0, "y": 390.0 }, "card": { "x": 175.0, "y": 220.0, "width": 130.0, "height": 300.0 }, "potion": { "x": 183.0, "y": 335.0 }, "recipe": { "x": 183.0, "y": 310.0 }, "recipe_second": { "x": 183.0, "y": 287.0 }, "recipe_third": { "x": 183.0, "y": 264.0 } }
         },
         "third": {
           "sprite": { "x": 348.0, "y": 440.0, "width": 65.0, "height": 65.0 },
           "label": { "x": 337.0, "y": 415.0 },
-          "request": { "needs": { "x": 360.0, "y": 390.0 }, "card": { "x": 315.0, "y": 220.0, "width": 130.0, "height": 300.0 }, "potion": { "x": 323.0, "y": 335.0 }, "recipe": { "x": 323.0, "y": 310.0 }, "recipe_second": { "x": 323.0, "y": 287.0 } }
+          "request": { "needs": { "x": 360.0, "y": 390.0 }, "card": { "x": 315.0, "y": 220.0, "width": 130.0, "height": 300.0 }, "potion": { "x": 323.0, "y": 335.0 }, "recipe": { "x": 323.0, "y": 310.0 }, "recipe_second": { "x": 323.0, "y": 287.0 }, "recipe_third": { "x": 323.0, "y": 264.0 } }
         },
         "fourth": {
           "sprite": { "x": 488.0, "y": 440.0, "width": 65.0, "height": 65.0 },
           "label": { "x": 474.0, "y": 415.0 },
-          "request": { "needs": { "x": 500.0, "y": 390.0 }, "card": { "x": 455.0, "y": 220.0, "width": 130.0, "height": 300.0 }, "potion": { "x": 463.0, "y": 335.0 }, "recipe": { "x": 463.0, "y": 310.0 }, "recipe_second": { "x": 463.0, "y": 287.0 } }
+          "request": { "needs": { "x": 500.0, "y": 390.0 }, "card": { "x": 455.0, "y": 220.0, "width": 130.0, "height": 300.0 }, "potion": { "x": 463.0, "y": 335.0 }, "recipe": { "x": 463.0, "y": 310.0 }, "recipe_second": { "x": 463.0, "y": 287.0 }, "recipe_third": { "x": 463.0, "y": 264.0 } }
         }
       }
     ]
@@ -155,10 +155,10 @@
         {
           "ingredient_stock": [2, 2, 2, 2],
           "cards": [
-            { "potion": "Apricot Elixir", "recipe": "Honey + Mirrorleaf", "recipe_second": "or Honey + Moonwater", "options": [["Honey", "Mirrorleaf"], ["Honey", "Moonwater"]] },
+            { "potion": "Apricot Elixir", "recipe": "Honey + Mirrorleaf", "recipe_second": "or", "recipe_third": "Honey + Moonwater", "options": [["Honey", "Mirrorleaf"], ["Honey", "Moonwater"]] },
             { "potion": "Truth Potion", "recipe": "Mirrorleaf", "recipe_second": "Moonwater", "options": [["Mirrorleaf", "Moonwater"]] },
             { "potion": "Love Potion", "recipe": "Rose Petal", "recipe_second": "Honey", "options": [["Rose Petal", "Honey"]] },
-            { "potion": "Starlight Tonic", "recipe": "Rose Petal or Honey", "recipe_second": "with Moonwater", "options": [["Rose Petal", "Moonwater"], ["Honey", "Moonwater"]] }
+            { "potion": "Starlight Tonic", "recipe": "Rose Petal + Moonwater", "recipe_second": "or", "recipe_third": "Honey + Moonwater", "options": [["Rose Petal", "Moonwater"], ["Honey", "Moonwater"]] }
           ]
         }
       ]
@@ -186,7 +186,7 @@
             { "potion": "Golden Elixir", "recipe": "Honey", "recipe_second": "Mirrorleaf", "options": [["Honey", "Mirrorleaf"]] },
             { "potion": "Frost Potion", "recipe": "Mirrorleaf", "recipe_second": "Moonwater", "options": [["Mirrorleaf", "Moonwater"]] },
             { "potion": "Sunset Sip", "recipe": "Rose Petal", "recipe_second": "Honey", "options": [["Rose Petal", "Honey"]] },
-            { "potion": "Star Dew", "recipe": "Rose Petal or Honey", "recipe_second": "with Moonwater", "options": [["Rose Petal", "Moonwater"], ["Honey", "Moonwater"]] }
+            { "potion": "Star Dew", "recipe": "Rose Petal + Moonwater", "recipe_second": "or", "recipe_third": "Honey + Moonwater", "options": [["Rose Petal", "Moonwater"], ["Honey", "Moonwater"]] }
           ]
         }
       ]
@@ -211,10 +211,10 @@
         {
           "ingredient_stock": [2, 2, 2, 2],
           "cards": [
-            { "potion": "Nectar Brew", "recipe": "Honey + Mirrorleaf", "recipe_second": "or Honey + Moonwater", "options": [["Honey", "Mirrorleaf"], ["Honey", "Moonwater"]] },
+            { "potion": "Nectar Brew", "recipe": "Honey + Mirrorleaf", "recipe_second": "or", "recipe_third": "Honey + Moonwater", "options": [["Honey", "Mirrorleaf"], ["Honey", "Moonwater"]] },
             { "potion": "Twilight Draught", "recipe": "Mirrorleaf", "recipe_second": "Moonwater", "options": [["Mirrorleaf", "Moonwater"]] },
             { "potion": "Spark Potion", "recipe": "Rose Petal", "recipe_second": "Moonwater", "options": [["Rose Petal", "Moonwater"]] },
-            { "potion": "Amity Elixir", "recipe": "Rose Petal + Honey", "recipe_second": "or Rose Petal + Mirrorleaf", "options": [["Rose Petal", "Honey"], ["Rose Petal", "Mirrorleaf"]] }
+            { "potion": "Amity Elixir", "recipe": "Rose Petal + Honey", "recipe_second": "or", "recipe_third": "Rose Petal + Mirrorleaf", "options": [["Rose Petal", "Honey"], ["Rose Petal", "Mirrorleaf"]] }
           ]
         }
       ]

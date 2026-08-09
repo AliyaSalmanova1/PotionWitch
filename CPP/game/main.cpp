@@ -532,6 +532,8 @@ int main(int argc, char* argv[]) {
                                                  15.0f, {255, 255, 255, 255});
     Entity truth_recipe_second_label = add_recipe_text("Moonwater", 292.0f, 378.0f,
                                                         15.0f, {255, 255, 255, 255});
+    Entity truth_recipe_third_label = add_recipe_text("", 292.0f, 356.0f,
+                                                       15.0f, {255, 255, 255, 255});
 
     Entity love_request_label = add_recipe_text("needs", 182.0f, 345.0f, 15.0f,
                                                  {245, 222, 179, 255});
@@ -546,6 +548,8 @@ int main(int argc, char* argv[]) {
                                                       15.0f, {255, 255, 255, 255});
     Entity love_recipe_second_label = add_recipe_text("Honey or Moonwater", 292.0f, 286.0f,
                                                        15.0f, {255, 255, 255, 255});
+    Entity love_recipe_third_label = add_recipe_text("", 292.0f, 264.0f,
+                                                      15.0f, {255, 255, 255, 255});
 
     // Day 2 enables this extra request card for the third fairy.
     const UiRect third_card {0.0f, 0.0f, 0.0f, 0.0f};
@@ -572,6 +576,8 @@ int main(int argc, char* argv[]) {
                                                           {255, 255, 255, 255});
     Entity third_recipe_second_label = add_optional_recipe_text("", 292.0f, 205.0f, 15.0f,
                                                                  {255, 255, 255, 255});
+    Entity third_recipe_third_label = add_optional_recipe_text("", 292.0f, 183.0f, 15.0f,
+                                                                {255, 255, 255, 255});
 
     // Day 3 enables this fourth request card for its final fairy.
     const UiRect fourth_card {0.0f, 0.0f, 0.0f, 0.0f};
@@ -589,6 +595,8 @@ int main(int argc, char* argv[]) {
                                                            {255, 255, 255, 255});
     Entity fourth_recipe_second_label = add_optional_recipe_text("", 292.0f, 460.0f, 15.0f,
                                                                   {255, 255, 255, 255});
+    Entity fourth_recipe_third_label = add_optional_recipe_text("", 292.0f, 438.0f, 15.0f,
+                                                                 {255, 255, 255, 255});
 
     const UiRect ingredients_panel = ui_rect(potion_witch_ui.at("ingredients_panel"));
     add_recipe_card(ingredients_panel.x, ingredients_panel.y,
@@ -651,10 +659,6 @@ int main(int argc, char* argv[]) {
     add_recipe_text("Cauldron", text_positions.at("cauldron_heading").at("x").get<float>(),
                     text_positions.at("cauldron_heading").at("y").get<float>(),
                     20.0f, {245, 222, 179, 255});
-    add_recipe_text("Choose ingredients from the shelf",
-                    text_positions.at("cauldron_hint").at("x").get<float>(),
-                    text_positions.at("cauldron_hint").at("y").get<float>(), 13.0f,
-                    {220, 210, 230, 255});
 
     const UiRect cauldron_rect = ui_rect(potion_witch_ui.at("cauldron"));
     Entity cauldron = entity_manager.create_entity();
@@ -765,7 +769,7 @@ int main(int argc, char* argv[]) {
                                                {245, 222, 179, 255});
     Entity day_complete_message = add_title_text("", 215.0f, 295.0f, 18.0f,
                                                  {220, 210, 230, 255});
-    Entity day_complete_hint = add_title_text("", 215.0f, 245.0f, 15.0f,
+    Entity day_complete_hint = add_title_text("", 215.0f, 275.0f, 15.0f,
                                               {220, 210, 230, 255});
     Entity next_day_button = entity_manager.create_entity();
     component_storage.add_component<Position>(next_day_button, Position{310.0f, 195.0f});
@@ -1386,6 +1390,7 @@ int main(int argc, char* argv[]) {
     // Keep a fairy's needs label and potion card directly beneath that fairy.
     auto set_request_layout = [&](Entity card, Entity needs_label, Entity potion_label,
                                   Entity recipe_label, Entity recipe_second_label,
+                                  Entity recipe_third_label,
                                   const nlohmann::json& layout) {
         const auto& request = layout.at("request");
         const UiRect card_rect = ui_rect(request.at("card"));
@@ -1408,6 +1413,9 @@ int main(int argc, char* argv[]) {
         if (request.contains("recipe_second")) {
             set_label_position(recipe_second_label, request.at("recipe_second"));
         }
+        if (request.contains("recipe_third")) {
+            set_label_position(recipe_third_label, request.at("recipe_third"));
+        }
     };
 
     auto load_day = [&](int day_index) {
@@ -1418,7 +1426,7 @@ int main(int argc, char* argv[]) {
             .at(current_card_variation).at("days").at(day_index);
         const auto& cards = variation.at("cards");
         const float potion_title_font_size = day.has_fourth_fairy ? 13.0f : 20.0f;
-        const float recipe_font_size = day.has_fourth_fairy ? 9.0f :
+        const float recipe_font_size = day.has_fourth_fairy ? 10.0f :
             (day.has_third_fairy ? 11.0f : 15.0f);
 
         for (std::size_t i = 0; i < active_recipe_options.size(); ++i) {
@@ -1446,9 +1454,12 @@ int main(int argc, char* argv[]) {
             set_text_font_size(potion_label, potion_title_font_size);
         }
         for (Entity recipe_label : {truth_recipe_label, truth_recipe_second_label,
+                                    truth_recipe_third_label,
                                     love_recipe_first_label, love_recipe_second_label,
-                                    third_recipe_label, third_recipe_second_label,
-                                    fourth_recipe_label, fourth_recipe_second_label}) {
+                                    love_recipe_third_label, third_recipe_label,
+                                    third_recipe_second_label, third_recipe_third_label,
+                                    fourth_recipe_label, fourth_recipe_second_label,
+                                    fourth_recipe_third_label}) {
             set_text_font_size(recipe_label, recipe_font_size);
         }
 
@@ -1463,19 +1474,21 @@ int main(int argc, char* argv[]) {
         set_fairy_layout(first_fairy, moon_fairy_label, fairy_layouts.at("first"));
         set_fairy_layout(second_fairy, flower_fairy_label, fairy_layouts.at("second"));
         set_request_layout(truth_recipe_card, truth_request_label, truth_potion_label,
-                           truth_recipe_label, truth_recipe_second_label,
+                   truth_recipe_label, truth_recipe_second_label, truth_recipe_third_label,
                            fairy_layouts.at("first"));
         set_request_layout(love_recipe_card, love_request_label, love_potion_label,
-                   love_recipe_first_label, love_recipe_second_label,
+               love_recipe_first_label, love_recipe_second_label, love_recipe_third_label,
                    fairy_layouts.at("second"));
         set_text(truth_request_label, "needs");
         set_text(truth_potion_label, active_potion_names[0]);
         set_text(truth_recipe_label, cards.at(0).at("recipe").get<std::string>());
         set_text(truth_recipe_second_label, cards.at(0).at("recipe_second").get<std::string>());
+        set_text(truth_recipe_third_label, cards.at(0).value("recipe_third", ""));
         set_text(love_request_label, "needs");
         set_text(love_potion_label, active_potion_names[1]);
         set_text(love_recipe_first_label, cards.at(1).at("recipe").get<std::string>());
         set_text(love_recipe_second_label, cards.at(1).at("recipe_second").get<std::string>());
+        set_text(love_recipe_third_label, cards.at(1).value("recipe_third", ""));
 
         if (day.has_third_fairy) {
             component_storage.add_component<Images>(third_fairy, Images{
@@ -1484,6 +1497,7 @@ int main(int argc, char* argv[]) {
             set_fairy_layout(third_fairy, third_fairy_label, fairy_layouts.at("third"));
             set_request_layout(third_recipe_card, third_request_label, third_potion_label,
                                third_recipe_label, third_recipe_second_label,
+                               third_recipe_third_label,
                                fairy_layouts.at("third"));
             set_text(third_fairy_label, day.third_fairy_name);
             component_storage.add_component<Color>(third_recipe_card, Color{62, 40, 88, 255});
@@ -1491,6 +1505,7 @@ int main(int argc, char* argv[]) {
             set_text(third_potion_label, active_potion_names[2]);
             set_text(third_recipe_label, cards.at(2).at("recipe").get<std::string>());
             set_text(third_recipe_second_label, cards.at(2).at("recipe_second").get<std::string>());
+            set_text(third_recipe_third_label, cards.at(2).value("recipe_third", ""));
         } else {
             // Remove Day 2-only art and labels before showing a two-fairy day.
             component_storage.remove_component<Images>(third_fairy);
@@ -1501,6 +1516,7 @@ int main(int argc, char* argv[]) {
             set_text(third_potion_label, "");
             set_text(third_recipe_label, "");
             set_text(third_recipe_second_label, "");
+            set_text(third_recipe_third_label, "");
         }
 
         if (day.has_fourth_fairy) {
@@ -1510,6 +1526,7 @@ int main(int argc, char* argv[]) {
             set_fairy_layout(fourth_fairy, fourth_fairy_label, fairy_layouts.at("fourth"));
             set_request_layout(fourth_recipe_card, fourth_request_label, fourth_potion_label,
                                fourth_recipe_label, fourth_recipe_second_label,
+                               fourth_recipe_third_label,
                                fairy_layouts.at("fourth"));
             set_text(fourth_fairy_label, day.fourth_fairy_name);
             component_storage.add_component<Color>(fourth_recipe_card, Color{62, 40, 88, 255});
@@ -1517,6 +1534,7 @@ int main(int argc, char* argv[]) {
             set_text(fourth_potion_label, active_potion_names[3]);
             set_text(fourth_recipe_label, cards.at(3).at("recipe").get<std::string>());
             set_text(fourth_recipe_second_label, cards.at(3).at("recipe_second").get<std::string>());
+            set_text(fourth_recipe_third_label, cards.at(3).value("recipe_third", ""));
         } else {
             // Remove Day 3-only art and labels before showing an earlier day.
             component_storage.remove_component<Images>(fourth_fairy);
@@ -1527,6 +1545,7 @@ int main(int argc, char* argv[]) {
             set_text(fourth_potion_label, "");
             set_text(fourth_recipe_label, "");
             set_text(fourth_recipe_second_label, "");
+            set_text(fourth_recipe_third_label, "");
         }
 
         for (std::size_t i = 0; i < ingredient_buttons.size(); ++i) {
@@ -1562,12 +1581,14 @@ int main(int argc, char* argv[]) {
         set_text(third_potion_label, "");
         set_text(third_recipe_label, "");
         set_text(third_recipe_second_label, "");
+        set_text(third_recipe_third_label, "");
         set_text(fourth_fairy_label, "");
         set_text(fourth_request_label, "");
         set_text(fourth_request_arrow, "");
         set_text(fourth_potion_label, "");
         set_text(fourth_recipe_label, "");
         set_text(fourth_recipe_second_label, "");
+        set_text(fourth_recipe_third_label, "");
     };
 
     auto show_day_complete = [&]() {
