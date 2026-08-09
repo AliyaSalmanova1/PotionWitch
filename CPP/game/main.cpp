@@ -786,6 +786,11 @@ int main(int argc, char* argv[]) {
                                         {220, 210, 230, 255});
     Entity win_hint = add_title_text("", 295.0f, 245.0f, 15.0f,
                                      {220, 210, 230, 255});
+    Entity play_again_button = entity_manager.create_entity();
+    component_storage.add_component<Position>(play_again_button, Position{310.0f, 185.0f});
+    component_storage.add_component<Size>(play_again_button, Size{180.0f, 50.0f});
+    Entity play_again_label = add_title_text("", 345.0f, 202.0f, 19.0f,
+                                             {38, 22, 62, 255});
 
     Entity lose_overlay = entity_manager.create_entity();
     component_storage.add_component<Position>(lose_overlay, Position{0.0f, 0.0f});
@@ -1552,6 +1557,8 @@ int main(int argc, char* argv[]) {
         set_text(win_title, "You Win!");
         set_text(win_message, "Every fairy received a potion.");
         set_text(win_hint, "All three days are complete.");
+        component_storage.add_component<Color>(play_again_button, Color{190, 150, 100, 255});
+        set_text(play_again_label, "Play Again");
 
         for (const auto& [entity, content] : playing_texts) {
             auto text = component_storage.get_component<Text>(entity);
@@ -1839,6 +1846,27 @@ int main(int argc, char* argv[]) {
                 set_text(next_day_label, "");
                 restore_playing_text();
                 load_day(current_day + 1);
+            }
+        }
+
+        if (blackboard.get_or<std::string>("potion_witch.state", "title") == "win" &&
+            blackboard.get_or<bool>("mouse.clicked", false)) {
+            const double mouse_x = blackboard.get_or<double>("mouse.x", 0.0);
+            const double mouse_y = blackboard.get_or<double>("mouse.y", 0.0);
+            const bool clicked_play_again = mouse_x >= 310.0 && mouse_x <= 490.0 &&
+                                            mouse_y >= 185.0 && mouse_y <= 235.0;
+
+            if (clicked_play_again) {
+                blackboard.set<std::string>("potion_witch.state", "playing");
+                component_storage.remove_component<Color>(win_overlay);
+                component_storage.remove_component<Color>(win_panel);
+                component_storage.remove_component<Color>(play_again_button);
+                set_text(win_title, "");
+                set_text(win_message, "");
+                set_text(win_hint, "");
+                set_text(play_again_label, "");
+                restore_playing_text();
+                load_day(0);
             }
         }
 
