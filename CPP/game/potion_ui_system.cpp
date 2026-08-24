@@ -7,6 +7,7 @@
 
 namespace {
 constexpr Color CARD_COLOR {62, 40, 88, 255};
+constexpr Color HOVER_COLOR {88, 66, 114, 255};
 constexpr Color HIGHLIGHT_COLOR {125, 87, 155, 255};
 
 Entity find_cauldron(ComponentStorage& storage) {
@@ -17,6 +18,16 @@ Entity find_cauldron(ComponentStorage& storage) {
 void set_text(ComponentStorage& storage, Entity entity, const std::string& content) {
     auto text = storage.get_component<Text>(entity);
     if (text.has_value()) text->get().content = content;
+}
+
+bool is_hovered(ComponentStorage& storage, Entity entity, double mouse_x, double mouse_y) {
+    auto position = storage.get_component<Position>(entity);
+    auto size = storage.get_component<Size>(entity);
+    return position.has_value() && size.has_value() &&
+           mouse_x >= position->get().x &&
+           mouse_x <= position->get().x + size->get().width &&
+           mouse_y >= position->get().y &&
+           mouse_y <= position->get().y + size->get().height;
 }
 }  // namespace
 
@@ -31,6 +42,8 @@ void PotionUiSystem::update(ComponentStorage& storage, const Blackboard& blackbo
     auto cauldron = storage.get_component<PotionCauldron>(cauldron_entity);
     if (!cauldron.has_value()) return;
     const PotionCauldron& state = cauldron->get();
+    const double mouse_x = blackboard.get_or<double>("mouse.x", 0.0);
+    const double mouse_y = blackboard.get_or<double>("mouse.y", 0.0);
 
     std::string selected_text = "Selected: ";
     if (state.selected_ingredients.empty()) {
@@ -70,7 +83,9 @@ void PotionUiSystem::update(ComponentStorage& storage, const Blackboard& blackbo
             const bool selected = std::find(state.selected_ingredients.begin(),
                                             state.selected_ingredients.end(), entity) !=
                                   state.selected_ingredients.end();
-            color->get() = selected ? HIGHLIGHT_COLOR : CARD_COLOR;
+            const bool hovered = is_hovered(storage, entity, mouse_x, mouse_y);
+            color->get() = selected ? HIGHLIGHT_COLOR
+                                    : (hovered ? HOVER_COLOR : CARD_COLOR);
         }
     }
 
@@ -84,9 +99,15 @@ void PotionUiSystem::update(ComponentStorage& storage, const Blackboard& blackbo
         }
         auto color = storage.get_component<Color>(entity);
         if (color.has_value()) {
+            const PotionRequest& value = request->get();
+            const bool fairy_hovered = value.active && value.fairy != POTION_NO_ENTITY &&
+                storage.has_component<Images>(value.fairy) &&
+                is_hovered(storage, value.fairy, mouse_x, mouse_y);
+            const bool hovered = value.active &&
+                (is_hovered(storage, entity, mouse_x, mouse_y) || fairy_hovered);
             color->get() = entity == state.highlighted_request
                 ? HIGHLIGHT_COLOR
-                : CARD_COLOR;
+                : (hovered ? HOVER_COLOR : CARD_COLOR);
         }
     }
 }

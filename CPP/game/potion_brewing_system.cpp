@@ -25,6 +25,14 @@ bool selected_pair_matches(const PotionCauldron& cauldron,
            (first == option[1] && second == option[0]);
 }
 
+bool request_matches_selected_pair(const PotionRequest& request,
+                                   const PotionCauldron& cauldron) {
+    return std::any_of(request.recipe_options.begin(), request.recipe_options.end(),
+        [&cauldron](const std::array<Entity, 2>& option) {
+            return selected_pair_matches(cauldron, option);
+        });
+}
+
 bool request_can_still_be_made(ComponentStorage& storage, const PotionRequest& request) {
     return std::any_of(request.recipe_options.begin(), request.recipe_options.end(),
         [&storage](const std::array<Entity, 2>& option) {
@@ -52,21 +60,26 @@ PotionBrewOutcome PotionBrewingSystem::update(ComponentStorage& storage) const {
         return PotionBrewOutcome::None;
     }
 
-    Entity brewed_request = POTION_NO_ENTITY;
+    std::vector<Entity> matching_requests;
     for (Entity entity : storage.entities_with_component<PotionRequest>()) {
         if (!is_active_request(storage, entity)) continue;
         auto request = storage.get_component<PotionRequest>(entity);
         if (request->get().completed) continue;
 
-        const bool matches = std::any_of(request->get().recipe_options.begin(),
-                                         request->get().recipe_options.end(),
-            [&state](const std::array<Entity, 2>& option) {
-                return selected_pair_matches(state, option);
-            });
-        if (matches) {
-            brewed_request = entity;
-            break;
+        if (request_matches_selected_pair(request->get(), state)) {
+            matching_requests.push_back(entity);
         }
+    }
+
+    // A recipe must identify exactly one visible card. Never guess when game
+    // data assigns the same ingredient pair to multiple requests: doing so can
+    // only mark an arbitrary card as received.
+    Entity brewed_request = POTION_NO_ENTITY;
+    if (matching_requests.size() == 1) {
+        brewed_request = matching_requests.front();
+    } else if (matching_requests.size() > 1) {
+        state.status = "Those ingredients match multiple requests. Choose a different recipe.";
+        return PotionBrewOutcome::None;
     }
 
     if (brewed_request == POTION_NO_ENTITY) {
@@ -75,11 +88,7 @@ PotionBrewOutcome PotionBrewingSystem::update(ComponentStorage& storage) const {
             if (!is_active_request(storage, entity)) continue;
             auto request = storage.get_component<PotionRequest>(entity);
             if (!request->get().completed) continue;
-            already_completed = std::any_of(request->get().recipe_options.begin(),
-                                            request->get().recipe_options.end(),
-                [&state](const std::array<Entity, 2>& option) {
-                    return selected_pair_matches(state, option);
-                });
+            already_completed = request_matches_selected_pair(request->get(), state);
             if (already_completed) break;
         }
         state.status = already_completed

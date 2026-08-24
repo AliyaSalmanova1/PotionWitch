@@ -117,10 +117,22 @@ struct SDL_RendererDeleter {
         }
     }
 };
+/**
+ * Custom deleter for SDL_Cursor.
+ * Keeps the optional hand cursor managed with the other SDL resources.
+ */
+struct SDL_CursorDeleter {
+    void operator()(SDL_Cursor* cursor) const {
+        if (cursor) {
+            SDL_DestroyCursor(cursor);
+        }
+    }
+};
 
 // Type aliases for smart pointers with custom deleters
 using SDL_WindowPtr = std::unique_ptr<SDL_Window, SDL_WindowDeleter>;
 using SDL_RendererPtr = std::unique_ptr<SDL_Renderer, SDL_RendererDeleter>;
+using SDL_CursorPtr = std::unique_ptr<SDL_Cursor, SDL_CursorDeleter>;
 
 /**
  * Concrete implementation of IBlackboardAccessor for the Blackboard class.
@@ -368,6 +380,11 @@ int main(int argc, char* argv[]) {
         std::cerr << "Failed to create renderer: " << SDL_GetError() << std::endl;
         SDL_Quit();
         return 1;
+    }
+
+    SDL_CursorPtr hand_cursor(SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_POINTER));
+    if (!hand_cursor) {
+        std::cerr << "Failed to create hand cursor: " << SDL_GetError() << std::endl;
     }
 
     // === ECS Setup ===
@@ -1631,6 +1648,32 @@ int main(int argc, char* argv[]) {
         cauldron->get().status = "Pick up to two ingredients.";
         cauldron->get().brew_requested = false;
         potion_ui_system.update(component_storage, blackboard);
+
+        // Menu overlays temporarily clear gameplay text. Refresh only the
+        // day-dependent entries after loading them. Static entries such as
+        // ingredient names and Brew/Clear may still be hidden at this point,
+        // so replacing the whole snapshot would permanently erase them.
+        const auto remember_loaded_text = [&](Entity loaded_entity) {
+            auto text = component_storage.get_component<Text>(loaded_entity);
+            if (!text.has_value()) return;
+            for (auto& [entity, content] : playing_texts) {
+                if (entity == loaded_entity) {
+                    content = text->get().content;
+                    return;
+                }
+            }
+        };
+        for (Entity entity : {moon_fairy_label, flower_fairy_label,
+                              truth_request_label, truth_potion_label,
+                              truth_recipe_label, truth_recipe_second_label,
+                              truth_recipe_third_label, love_request_label,
+                              love_potion_label, love_recipe_first_label,
+                              love_recipe_second_label, love_recipe_third_label}) {
+            remember_loaded_text(entity);
+        }
+        if (blackboard.has(day_label_key)) {
+            remember_loaded_text(blackboard.get<Entity>(day_label_key));
+        }
     };
 
     // These labels are not part of the normal two-fairy text list, so clear them explicitly.
@@ -1741,6 +1784,87 @@ int main(int argc, char* argv[]) {
         credits_course, credits_back_button, credits_back_label,
         playing_texts
     });
+
+    const Color primary_button_color {190, 150, 100, 255};
+    const Color secondary_button_color {140, 104, 160, 255};
+    const Color credits_button_color {99, 72, 128, 255};
+    const auto lighter_button_color = [](const Color& color) {
+        const auto lighten = [](Uint8 channel) {
+            return static_cast<Uint8>(std::min(255, static_cast<int>(channel) + 35));
+        };
+        return Color{lighten(color.r), lighten(color.g), lighten(color.b), color.a};
+    };
+
+    bool hand_cursor_active = false;
+    const auto update_button_hover = [&]() {
+        const double mouse_x = blackboard.get_or<double>("mouse.x", 0.0);
+        const double mouse_y = blackboard.get_or<double>("mouse.y", 0.0);
+        const auto is_pointer_over = [&](Entity entity) {
+            const auto position = component_storage.get_component<Position>(entity);
+            const auto size = component_storage.get_component<Size>(entity);
+            return position.has_value() && size.has_value() && mouse_x >= position->get().x &&
+                   mouse_x <= position->get().x + size->get().width &&
+                   mouse_y >= position->get().y &&
+                   mouse_y <= position->get().y + size->get().height;
+        };
+        const auto is_hovering_visible_button = [&](Entity entity) {
+            return component_storage.has_component<Color>(entity) && is_pointer_over(entity);
+        };
+        const auto apply_hover_color = [&](Entity entity, const Color& normal_color) {
+            auto color = component_storage.get_component<Color>(entity);
+            if (!color.has_value()) return false;
+            const bool hovered = is_hovering_visible_button(entity);
+            color->get() = hovered ? lighter_button_color(normal_color) : normal_color;
+            return hovered;
+        };
+
+        const std::string state = blackboard.get_or<std::string>("potion_witch.state", "title");
+        bool hovering_button = false;
+        if (state == "title") {
+            hovering_button |= apply_hover_color(start_button, primary_button_color);
+            hovering_button |= apply_hover_color(instructions_button, secondary_button_color);
+            hovering_button |= apply_hover_color(credits_button, credits_button_color);
+        } else if (state == "instructions") {
+            hovering_button = apply_hover_color(instructions_back_button, primary_button_color);
+        } else if (state == "credits") {
+            hovering_button = apply_hover_color(credits_back_button, primary_button_color);
+        } else if (state == "day_complete") {
+            hovering_button = apply_hover_color(next_day_button, primary_button_color);
+        } else if (state == "win") {
+            hovering_button = apply_hover_color(play_again_button, primary_button_color);
+        } else if (state == "lose") {
+            hovering_button = apply_hover_color(start_over_button, primary_button_color);
+        } else if (state == "playing") {
+            for (Entity entity : component_storage.entities_with_component<PotionActionButton>()) {
+                const PotionAction action = component_storage
+                    .get_component<PotionActionButton>(entity)->get().action;
+                const Color& normal_color = action == PotionAction::Brew
+                    ? primary_button_color
+                    : secondary_button_color;
+                hovering_button |= apply_hover_color(entity, normal_color);
+            }
+            for (Entity entity : component_storage.entities_with_component<PotionIngredient>()) {
+                hovering_button |= component_storage.has_component<Color>(entity) &&
+                                   is_pointer_over(entity);
+            }
+            for (Entity entity : component_storage.entities_with_component<PotionRequest>()) {
+                const auto request = component_storage.get_component<PotionRequest>(entity);
+                if (!request.has_value() || !request->get().active ||
+                    !component_storage.has_component<Color>(entity)) {
+                    continue;
+                }
+                const Entity fairy = request->get().fairy;
+                hovering_button |= is_pointer_over(entity) ||
+                    (fairy != POTION_NO_ENTITY && component_storage.has_component<Images>(fairy) &&
+                     is_pointer_over(fairy));
+            }
+        }
+
+        if (hand_cursor && hovering_button != hand_cursor_active) {
+            SDL_SetCursor(hovering_button ? hand_cursor.get() : nullptr);
+            hand_cursor_active = hovering_button;
+        }
+    };
 
     // === Main Loop ===
 
@@ -2037,6 +2161,8 @@ int main(int argc, char* argv[]) {
         } else if (brew_outcome == PotionBrewOutcome::DayComplete) {
             show_day_complete();
         }
+
+        update_button_hover();
 
         // Capture step_requested before simulation clears it (for timer logic)
         bool step_executed = step_requested;
@@ -2392,6 +2518,8 @@ int main(int argc, char* argv[]) {
     // SDL/TTF are still initialized.
     // Order: resource_manager → renderer → window → TTF_Quit → SDL_Quit.
     resource_manager_ptr.reset();
+    SDL_SetCursor(nullptr);
+    hand_cursor.reset();
     renderer.reset();
     window.reset();
     TTF_Quit();
